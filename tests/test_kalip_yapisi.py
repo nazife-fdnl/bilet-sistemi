@@ -47,7 +47,7 @@ KALIPLAR = {
 
 # Kalıp → (rol yorumlarının bulunması gereken dosyalar, beklenen roller)
 ROL_YORUMLARI = {
-    "State": (["durum/koltuk_durumu.py", "durum/durumlar.py", "salon/koltuk.py"],
+    "State": (["durum/durumlar.py", "salon/koltuk.py"],
               ["State", "ConcreteState", "Context"]),
     "Composite": (["salon/bilesen.py", "salon/koltuk.py", "salon/koltuk_grubu.py"],
                   ["Component", "Leaf", "Composite"]),

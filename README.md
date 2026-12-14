@@ -30,7 +30,6 @@ Gereksinim: Python 3.9 veya üstü. Ek paket gerekmez.
 | [docs/TASARIM.md](docs/TASARIM.md) | Katmanlar, kalıp haritası, her kalıbın problemi, UML sınıf diyagramı, alternatifi ve bedeli; sıralama diyagramı; kapsam değişiklikleri kaydı; bütün sınıfların imzaları (API özeti) |
 | [docs/KURULUM.md](docs/KURULUM.md) | Kurulum, çalıştırma, sık görülen sorunlar |
 | [docs/TEST.md](docs/TEST.md) | Testlerin çalıştırılması, test dosyaları, örnek hesaplar |
-| [CLAUDE.md](CLAUDE.md) | Projede çalışacak yapay zekâ ajanları için yönerge |
 
 ## Kalıp haritası
 
@@ -79,7 +78,6 @@ bilet-sistemi/
 │   └── para.py       Decimal yuvarlama
 ├── tests/            90 unittest (her kalıp + gişe + arayüz + kalıp yapısı)
 ├── docs/             Gereksinim, tasarım, kurulum, test dokümanları
-├── CLAUDE.md         Ajan yönergesi (AGENTS.md aynı yere yönlendirir)
 └── main.py           Giriş noktası
 ```
 

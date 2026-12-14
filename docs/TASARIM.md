@@ -29,7 +29,7 @@ katmanını bilmez. `hatalar.py` ortak hataları, `para.py` Decimal yuvarlamayı
 | Composite | Yapısal | Salon ağacını tek arayüzle sorgulamak | Component → `SalonBileseni` → `salon/bilesen.py`<br>Leaf → `Koltuk` → `salon/koltuk.py`<br>Composite → `KoltukGrubu` → `salon/koltuk_grubu.py` |
 | Decorator | Yapısal | Bağımsız ekstraları bilete eklemek | Component → `Bilet` → `etkinlik/bilet.py`<br>ConcreteComponent → `KonserBileti`, `TiyatroBileti`, `KonferansBileti` → `etkinlik/bilet.py`<br>Decorator → `EkstraHizmet` → `ekstra/hizmet.py`<br>ConcreteDecorator → `VipGiris`, `IptalSigortasi`, `Otopark` → `ekstra/hizmet.py` |
 | Strategy | Davranışsal | Değiştirilebilir fiyat kuralları | Strategy → `FiyatStratejisi` → `fiyat/strateji.py`<br>ConcreteStrategy → `StandartFiyat`, `OgrenciIndirimi`, `ErkenKayitIndirimi`, `KurumsalIndirim` → `fiyat/strateji.py`<br>Context → `EtkinlikBileti` → `etkinlik/bilet.py` |
-| State | Davranışsal | Duruma bağlı koltuk işlemleri | State → `KoltukDurumu` → `durum/koltuk_durumu.py`<br>ConcreteState → `BosDurum`, `TutulduDurum`, `SatildiDurum` → `durum/durumlar.py`<br>Context → `Koltuk` → `salon/koltuk.py` |
+| State | Davranışsal | Duruma bağlı koltuk işlemleri | State → `KoltukDurumu` → `durum/durumlar.py`<br>ConcreteState → `BosDurum`, `TutulduDurum`, `SatildiDurum` → `durum/durumlar.py`<br>Context → `Koltuk` → `salon/koltuk.py` |
 
 Dile gömülü kısayol (lambda yerine strateji, desen eşleme yerine visitor vb.) **hiçbir
 kalıpta kullanılmamıştır**; her rol bir sınıftır. Çerçeve kalıbı kullanılmamıştır.
@@ -50,7 +50,7 @@ yeni bir durum eklemek dört metodu birden değiştirir.
 işlemin yapılabileceğini kendisi bilir. `Koltuk` işi o anki durum nesnesine devreder
 (`self._durum.tut(self)`); izin verilen işlem `koltuk.durumu_degistir(YeniDurum())` ile geçiş
 yapar, izin verilmeyen `GecersizIslemHatasi` fırlatır. Üç durum birbirini oluşturduğu için
-döngüsel içe aktarmayı önlemek amacıyla aynı dosyadadır (`durum/durumlar.py`).
+döngüsel içe aktarmayı önlemek amacıyla arayüzle birlikte aynı dosyadadır (`durum/durumlar.py`).
 
 ```mermaid
 stateDiagram-v2
@@ -411,7 +411,7 @@ Modül yolları `bilet_sistemi/` altındadır; her alt paket `__init__.py` için
 | --- | --- | --- |
 | `hatalar` | `BiletSistemiHatasi(Exception)` | Ortak ata. Alt sınıflar: `GecersizIslemHatasi`, `BulunamadiHatasi`, `GecersizSecimHatasi` |
 | `para` | `yuvarla` | `yuvarla(tutar: Decimal) -> Decimal` (2 basamak, ROUND_HALF_UP) |
-| `durum.koltuk_durumu` | `KoltukDurumu(ABC)` | `ad: str` (özellik), `musait_mi() -> bool`, `satilabilir_mi() -> bool`, `tut(koltuk)`, `sat(koltuk)`, `birak(koltuk)`, `iptal_et(koltuk)` |
+| `durum.durumlar` | `KoltukDurumu(ABC)` | `ad: str` (özellik), `musait_mi() -> bool`, `satilabilir_mi() -> bool`, `tut(koltuk)`, `sat(koltuk)`, `birak(koltuk)`, `iptal_et(koltuk)` |
 | `durum.durumlar` | `BosDurum`, `TutulduDurum`, `SatildiDurum` | `KoltukDurumu`'nu uygular; `ad`: `"Boş"`, `"Tutuldu"`, `"Satıldı"` |
 | `salon.bilesen` | `SalonBileseni(ABC)` | `ad: str` (özellik), `kapasite() -> int`, `bos_koltuk_sayisi() -> int`, `koltuklar() -> List[Koltuk]` |
 | `salon.koltuk` | `Koltuk(SalonBileseni)` | `Koltuk(kod: str, sira_no: int, kategori: str = "standart")`; alanlar `kod`, `sira_no`, `kategori`; `ad` = `kod`; `durum_adi: str` (özellik); `musait_mi()`, `satilabilir_mi()`, `tut()`, `sat()`, `birak()`, `iptal_et()`, `durumu_degistir(yeni_durum)` |
