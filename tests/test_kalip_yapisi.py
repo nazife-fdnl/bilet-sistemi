@@ -31,6 +31,7 @@ from bilet_sistemi.fiyat import (
     OgrenciIndirimi,
     StandartFiyat,
 )
+from bilet_sistemi.odeme import DijitalCuzdanAdaptoru, KartPosAdaptoru, OdemeYontemi
 from bilet_sistemi.salon import Koltuk, KoltukGrubu, SalonBileseni
 
 PAKET = Path(__file__).resolve().parent.parent / "bilet_sistemi"
@@ -43,6 +44,7 @@ KALIPLAR = {
     "Factory Method (Creator)": (EtkinlikOlusturucu, [KonserOlusturucu, TiyatroOlusturucu, KonferansOlusturucu]),
     "Strategy": (FiyatStratejisi, [StandartFiyat, OgrenciIndirimi, ErkenKayitIndirimi, KurumsalIndirim]),
     "Decorator": (EkstraHizmet, [VipGiris, IptalSigortasi, Otopark]),
+    "Adapter": (OdemeYontemi, [KartPosAdaptoru, DijitalCuzdanAdaptoru]),
 }
 
 # Kalıp → (rol yorumlarının bulunması gereken dosyalar, beklenen roller)
@@ -57,6 +59,7 @@ ROL_YORUMLARI = {
                  ["Strategy", "ConcreteStrategy", "Context"]),
     "Decorator": (["ekstra/hizmet.py", "etkinlik/bilet.py"],
                   ["Component", "ConcreteComponent", "Decorator", "ConcreteDecorator"]),
+    "Adapter": (["odeme/yontemler.py", "odeme/harici.py"], ["Target", "Adapter", "Adaptee"]),
 }
 
 

@@ -18,3 +18,7 @@ class BulunamadiHatasi(BiletSistemiHatasi):
 
 class GecersizSecimHatasi(BiletSistemiHatasi):
     """Tanımlı olmayan bir tarife veya ekstra hizmet seçildiğinde fırlatılır."""
+
+
+class OdemeReddedildiHatasi(BiletSistemiHatasi):
+    """Ödeme sağlayıcısı tahsilatı reddettiğinde fırlatılır."""
