@@ -7,13 +7,20 @@ from decimal import Decimal
 from typing import Optional
 
 from bilet_sistemi.etkinlik import KonferansOlusturucu, KonserOlusturucu, TiyatroOlusturucu
+from bilet_sistemi.odeme import (
+    DijitalCuzdanAdaptoru,
+    DijitalCuzdanApi,
+    KartPosAdaptoru,
+    KartPosClient,
+    NakitOdeme,
+)
 from bilet_sistemi.salon import salon_olustur
 from bilet_sistemi.uygulama.etkinlik import Etkinlik
 from bilet_sistemi.uygulama.gise import BiletGisesi
 
 
 def ornek_gise(bugun: Optional[date] = None) -> BiletGisesi:
-    """Üç örnek etkinlikle dolu bir gişe döndürür.
+    """Üç örnek etkinlik ve üç ödeme yöntemiyle (nakit, kredi kartı, dijital cüzdan) bir gişe döndürür.
 
     Etkinlik tarihleri 'bugun' tarihine göre belirlenir; böylece erken kayıt
     indirimi her zaman aynı şekilde davranır: konser ve konferans 30 günden
@@ -46,4 +53,9 @@ def ornek_gise(bugun: Optional[date] = None) -> BiletGisesi:
             olusturucu=KonferansOlusturucu("Yazılım Mimarisi Zirvesi", Decimal("200")),
         ),
     ]
-    return BiletGisesi(etkinlikler, bugun=bugun)
+    odeme_yontemleri = {
+        "nakit": NakitOdeme(),
+        "kart": KartPosAdaptoru(KartPosClient("BILETSIS-001")),
+        "cuzdan": DijitalCuzdanAdaptoru(DijitalCuzdanApi("BILETSIS", musteri_bakiyesi="3000.00")),
+    }
+    return BiletGisesi(etkinlikler, bugun=bugun, odeme_yontemleri=odeme_yontemleri)

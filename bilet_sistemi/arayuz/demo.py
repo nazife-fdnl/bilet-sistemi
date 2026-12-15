@@ -18,12 +18,12 @@ from bilet_sistemi.uygulama import ornek_gise
 KULLANICI_SENARYOSU = [
     "1",                                     # etkinlikleri listele
     "2", "K1",                               # konser salonunun haritası
-    "3", "K1", "B-1-3", "3", "1,3", "E",     # VIP blok, erken kayıt, VIP giriş + sigorta
-    "3", "T1", "P-2-4", "2", "", "E",        # tiyatro ön sıra, öğrenci
+    "3", "K1", "B-1-3", "3", "1,3", "2", "E",  # VIP blok, erken kayıt, VIP giriş + sigorta, kredi kartı
+    "3", "T1", "P-2-4", "2", "", "1", "E",     # tiyatro ön sıra, öğrenci, nakit
     "4", "F1", "A-1-5",                      # konferans koltuğu tut
-    "3", "F1", "A-1-5", "4", "2", "E",       # tutulan koltuğu kurumsal + otopark ile sat
+    "3", "F1", "A-1-5", "4", "2", "3", "E",    # tutulan koltuğu kurumsal + otopark ile sat, dijital cüzdan
     "4", "K1", "B-1-3",                      # satılmış koltuğu tutmaya çalış → hata
-    "6", "1",                                # 1 numaralı satışı iptal et
+    "6", "1",                                # 1 numaralı satışı iptal et (kart ödemesi iade edilir)
     "7",                                     # satış raporu
     "2", "K1",                               # iptal sonrası harita
     "0",

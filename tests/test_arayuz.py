@@ -53,13 +53,13 @@ class MenuTestleri(unittest.TestCase):
             self.assertIn(metin, cikti)
 
     def test_bilet_satin_alma_akisi(self) -> None:
-        gise, cikti = calistir(["3", "K1", "B-1-3", "3", "1,3", "E", "0"])
+        gise, cikti = calistir(["3", "K1", "B-1-3", "3", "1,3", "2", "E", "0"])
         self.assertIn("Tutar : 1045.00 TL", cikti)
-        self.assertIn("Satış tamamlandı. Satış no: 1", cikti)
+        self.assertIn("Satış tamamlandı. Satış no: 1  Tutar: 1045.00 TL  Ödeme: Kredi kartı (KP-000001)", cikti)
         self.assertEqual(gise.koltuk_bul("K1", "B-1-3").durum_adi, "Satıldı")
 
     def test_onaylanmayan_satis_yapilmaz(self) -> None:
-        gise, cikti = calistir(["3", "K1", "A-1-1", "1", "", "H", "0"])
+        gise, cikti = calistir(["3", "K1", "A-1-1", "1", "", "1", "H", "0"])
         self.assertIn("Satın alma iptal edildi.", cikti)
         self.assertEqual(gise.satislar(), [])
         self.assertEqual(gise.koltuk_bul("K1", "A-1-1").durum_adi, "Boş")
@@ -71,8 +71,9 @@ class MenuTestleri(unittest.TestCase):
         self.assertEqual(gise.koltuk_bul("F1", "A-1-5").durum_adi, "Boş")
 
     def test_iptal_ve_rapor(self) -> None:
-        _, cikti = calistir(["3", "T1", "P-2-4", "2", "", "E", "6", "1", "7", "0"])
+        _, cikti = calistir(["3", "T1", "P-2-4", "2", "", "3", "E", "6", "1", "7", "0"])
         self.assertIn("1 numaralı satış iptal edildi", cikti)
+        self.assertIn("Ödeme iade edildi: Dijital cüzdan (CZ-00001), 262.50 TL", cikti)
         self.assertIn("İPTAL", cikti)
         self.assertIn("Toplam ciro: 0.00 TL", cikti)
 
@@ -95,11 +96,17 @@ class MenuTestleri(unittest.TestCase):
         self.assertIn("Güle güle!", cikti)
 
     def test_satilmis_koltuk_icin_teklif_verilmez(self) -> None:
-        gise, cikti = calistir(["3", "K1", "A-1-1", "1", "", "E",
+        gise, cikti = calistir(["3", "K1", "A-1-1", "1", "", "1", "E",
                                 "3", "K1", "A-1-1", "0"])
         self.assertIn("Hata: A-1-1: koltuk satılamaz (durum: Satıldı).", cikti)
         self.assertEqual(cikti.count("Tutar : "), 1)
         self.assertEqual(len(gise.satislar()), 1)
+
+    def test_gecersiz_odeme_numarasi_satis_yapmaz(self) -> None:
+        gise, cikti = calistir(["3", "K1", "A-1-1", "1", "", "9", "0"])
+        self.assertIn("Hata: 1-3 arası bir ödeme yöntemi numarası girin.", cikti)
+        self.assertEqual(gise.satislar(), [])
+        self.assertEqual(gise.koltuk_bul("K1", "A-1-1").durum_adi, "Boş")
 
     def test_satis_numarasi_sayi_olmali(self) -> None:
         _, cikti = calistir(["6", "abc", "0"])

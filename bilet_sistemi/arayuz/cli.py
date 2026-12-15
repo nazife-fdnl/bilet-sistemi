@@ -107,11 +107,14 @@ class KomutSatiriArayuzu:
         teklif = self.gise.fiyat_teklifi(etkinlik.kod, koltuk_kodu, tarife, ekstralar)
         self._yaz(f"\nBilet : {teklif.aciklama()}")
         self._yaz(f"Tutar : {teklif.fiyat()} TL")
+        odeme = self._listeden_sec(
+            "Ödeme yöntemi", [(kod, (y.ad, y)) for kod, y in self.gise.odeme_yontemleri()])
         if self._sor("Onaylıyor musunuz? (E/H): ").upper() != "E":
             self._yaz("Satın alma iptal edildi.")
             return
-        satis = self.gise.satin_al(etkinlik.kod, koltuk_kodu, tarife, ekstralar)
-        self._yaz(f"Satış tamamlandı. Satış no: {satis.no}  Tutar: {satis.tutar} TL")
+        satis = self.gise.satin_al(etkinlik.kod, koltuk_kodu, tarife, ekstralar, odeme)
+        self._yaz(f"Satış tamamlandı. Satış no: {satis.no}  Tutar: {satis.tutar} TL  "
+                  f"Ödeme: {satis.odeme.yontem} ({satis.odeme.referans})")
 
     def koltuk_tut(self) -> None:
         etkinlik = self._etkinlik_sor()
@@ -129,17 +132,20 @@ class KomutSatiriArayuzu:
             raise GecersizSecimHatasi("Satış numarası bir sayı olmalı.")
         satis = self.gise.satis_iptal(int(metin))
         self._yaz(f"{satis.no} numaralı satış iptal edildi, {satis.koltuk.kod} koltuğu yeniden satışta.")
+        if satis.odeme is not None:
+            self._yaz(f"Ödeme iade edildi: {satis.odeme.yontem} ({satis.odeme.referans}), {satis.tutar} TL")
 
     def rapor(self) -> None:
         satislar = self.gise.satislar(iptaller_dahil=True)
         if not satislar:
             self._yaz("Henüz satış yok.")
         else:
-            self._yaz("\nNo  Etkinlik                  Koltuk  Tarife        Tutar      Durum")
+            self._yaz("\nNo  Etkinlik                  Koltuk  Tarife        Tutar      Ödeme            Durum")
             for s in satislar:
                 durum = "İPTAL" if s.iptal_edildi else "Geçerli"
+                odeme = s.odeme.yontem if s.odeme else "-"
                 self._yaz(f"{s.no:<3} {s.etkinlik.ad[:24]:<25} {s.koltuk.kod:<7} {s.tarife:<12} "
-                          f"{str(s.tutar):>9} TL  {durum}")
+                          f"{str(s.tutar):>9} TL  {odeme:<15}  {durum}")
         self._yaz("\nEtkinlik bazında:")
         for etkinlik, adet, ciro in self.gise.etkinlik_ozeti():
             self._yaz(f"  {etkinlik.kod} {etkinlik.ad:<27} {adet:>3} bilet  {str(ciro):>9} TL")

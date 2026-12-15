@@ -16,7 +16,13 @@ from bilet_sistemi.fiyat import (
     OgrenciIndirimi,
     StandartFiyat,
 )
-from bilet_sistemi.hatalar import BulunamadiHatasi, GecersizIslemHatasi, GecersizSecimHatasi
+from bilet_sistemi.hatalar import (
+    BiletSistemiHatasi,
+    BulunamadiHatasi,
+    GecersizIslemHatasi,
+    GecersizSecimHatasi,
+)
+from bilet_sistemi.odeme import NakitOdeme, OdemeYontemi
 from bilet_sistemi.para import yuvarla
 from bilet_sistemi.salon import Koltuk
 from bilet_sistemi.uygulama.etkinlik import Etkinlik
@@ -44,21 +50,28 @@ EKSTRALAR: "OrderedDict[str, Tuple[str, Type[EkstraHizmet]]]" = OrderedDict([
 ])
 
 
+# [Adapter kalıbı] Rol: Client
+# Gişe ödemeleri yalnızca OdemeYontemi arayüzü üzerinden alır ve iade eder;
+# hangi sağlayıcı kütüphanesinin arkada çalıştığını bilmez.
 class BiletGisesi:
     """Etkinlikleri ve satışları yöneten uygulama servisi.
 
-    Kalıp rolü değildir; kullanıcı arayüzü yalnızca bu sınıfla konuşur.
-    İçeride kalıplar şöyle kullanılır:
+    Kullanıcı arayüzü yalnızca bu sınıfla konuşur. İçeride kalıplar şöyle kullanılır:
       - koltuk bulma ve doluluk:      Composite (Etkinlik.salon)
       - bilet üretimi:                Factory Method (Etkinlik.olusturucu)
       - tarife:                       Strategy (TARIFELER)
       - ekstralar:                    Decorator (EKSTRALAR)
       - tut / sat / bırak / iptal:    State (Koltuk)
+      - ödeme ve iade:                Adapter (OdemeYontemi; bu sınıf Client'tır)
     """
 
-    def __init__(self, etkinlikler: Sequence[Etkinlik], bugun: Optional[date] = None) -> None:
+    def __init__(self, etkinlikler: Sequence[Etkinlik], bugun: Optional[date] = None,
+                 odeme_yontemleri: Optional[Dict[str, OdemeYontemi]] = None) -> None:
         self._etkinlikler: Dict[str, Etkinlik] = OrderedDict((e.kod, e) for e in etkinlikler)
         self._bugun = bugun
+        # Kod → ödeme yöntemi; verilmezse yalnızca nakit kabul edilir.
+        self._odeme_yontemleri: Dict[str, OdemeYontemi] = OrderedDict(
+            odeme_yontemleri or {"nakit": NakitOdeme()})
         self._satislar: List[Satis] = []
         self._sonraki_no = 1
 
@@ -88,6 +101,15 @@ class BiletGisesi:
         if iptaller_dahil:
             return list(self._satislar)
         return [s for s in self._satislar if not s.iptal_edildi]
+
+    def odeme_yontemleri(self) -> List[Tuple[str, OdemeYontemi]]:
+        """(kod, ödeme yöntemi) çiftleri, tanımlandıkları sırayla."""
+        return list(self._odeme_yontemleri.items())
+
+    def odeme_yontemi_bul(self, kod: str) -> OdemeYontemi:
+        if kod not in self._odeme_yontemleri:
+            raise GecersizSecimHatasi(f"'{kod}' diye bir ödeme yöntemi yok.")
+        return self._odeme_yontemleri[kod]
 
     def satis_bul(self, no: int) -> Satis:
         for satis in self._satislar:
@@ -129,19 +151,32 @@ class BiletGisesi:
     # --- İşlemler ---
 
     def satin_al(self, etkinlik_kodu: str, koltuk_kodu: str,
-                 tarife: str = "standart", ekstralar: Sequence[str] = ()) -> Satis:
-        """Bilet satar. Koltuk boş veya tutulmuş olmalıdır."""
+                 tarife: str = "standart", ekstralar: Sequence[str] = (),
+                 odeme: str = "nakit") -> Satis:
+        """Ödemeyi alır ve bileti satar. Koltuk boş veya tutulmuş olmalıdır.
+
+        Ödeme reddedilirse koltuk satılmaz. Ödeme alındıktan sonra koltuk
+        satılamazsa (ör. zaten satılmış) ödeme aynı yöntemle iade edilir.
+        """
         etkinlik = self.etkinlik_bul(etkinlik_kodu)
         koltuk = self.koltuk_bul(etkinlik.kod, koltuk_kodu)
         if etkinlik.kalan_gun(self.bugun) < 0:
             raise GecersizIslemHatasi(f"{etkinlik.ad} etkinliği geçmişte kaldı; bilet satılamaz.")
         strateji = self.strateji_olustur(etkinlik, tarife)
-        # Ekstra kodları satıştan önce denetlenir; geçersizse koltuk satılmaz.
+        # Ekstra ve ödeme kodları ödemeden önce denetlenir; geçersizse hiçbir şey olmaz.
         self.ekstralari_dogrula(ekstralar)
-        bilet = etkinlik.olusturucu.bilet_sat(koltuk, strateji)
+        yontem = self.odeme_yontemi_bul(odeme)
+
+        tutar = self.fiyat_teklifi(etkinlik.kod, koltuk.kod, tarife, ekstralar).fiyat()
+        odeme_kaydi = yontem.odeme_al(tutar, f"{etkinlik.ad} / {koltuk.kod}")
+        try:
+            bilet = etkinlik.olusturucu.bilet_sat(koltuk, strateji)
+        except BiletSistemiHatasi:
+            yontem.iade_et(odeme_kaydi)
+            raise
         bilet = self.ekstralari_ekle(bilet, ekstralar)
         satis = Satis(self._sonraki_no, etkinlik, koltuk, bilet, bilet.fiyat(), strateji.ad,
-                      list(ekstralar))
+                      list(ekstralar), odeme=odeme_kaydi, odeme_kodu=odeme)
         self._sonraki_no += 1
         self._satislar.append(satis)
         return satis
@@ -160,6 +195,9 @@ class BiletGisesi:
         satis = self.satis_bul(no)
         if satis.iptal_edildi:
             raise GecersizIslemHatasi(f"{no} numaralı satış zaten iptal edilmiş.")
+        if satis.odeme is not None:
+            # Önce iade: iade başarısız olursa koltuk satılmış kalır.
+            self.odeme_yontemi_bul(satis.odeme_kodu).iade_et(satis.odeme)
         satis.koltuk.iptal_et()
         satis.iptal_edildi = True
         return satis

@@ -103,6 +103,67 @@ class SatisTestleri(unittest.TestCase):
         self.assertEqual(len(self.gise.satislar()), 1)
 
 
+class OdemeTestleri(unittest.TestCase):
+    """Gişenin ödeme yöntemlerini Adapter üzerinden kullanması (Client rolü)."""
+
+    def setUp(self) -> None:
+        self.gise = ornek_gise(BUGUN)
+
+    def test_ornek_gisede_uc_odeme_yontemi(self) -> None:
+        self.assertEqual([(kod, y.ad) for kod, y in self.gise.odeme_yontemleri()],
+                         [("nakit", "Nakit"), ("kart", "Kredi kartı"), ("cuzdan", "Dijital cüzdan")])
+
+    def test_varsayilan_odeme_nakittir(self) -> None:
+        satis = self.gise.satin_al("K1", "A-1-1")
+        self.assertEqual((satis.odeme_kodu, satis.odeme.yontem), ("nakit", "Nakit"))
+        self.assertEqual(satis.odeme.tutar, Decimal("500.00"))
+
+    def test_kartla_odeme_kaydi_satisa_baglanir(self) -> None:
+        satis = self.gise.satin_al("K1", "B-1-3", "erken", ["vip", "sigorta"], odeme="kart")
+        self.assertEqual(satis.odeme.referans, "KP-000001")
+        self.assertEqual(satis.odeme.tutar, satis.tutar)
+
+    def test_cuzdanla_odeme_bakiyeden_duser(self) -> None:
+        cuzdan = self.gise.odeme_yontemi_bul("cuzdan")
+        self.gise.satin_al("F1", "A-1-5", "kurumsal", ["otopark"], odeme="cuzdan")
+        self.assertEqual(cuzdan._api.bakiye, "2755.00")
+
+    def test_iptal_odemeyi_ayni_yontemle_iade_eder(self) -> None:
+        satis = self.gise.satin_al("F1", "A-1-5", odeme="cuzdan")
+        cuzdan = self.gise.odeme_yontemi_bul("cuzdan")
+        self.gise.satis_iptal(satis.no)
+        self.assertTrue(satis.odeme.iade_edildi)
+        self.assertEqual(cuzdan._api.bakiye, "3000.00")
+
+    def test_reddedilen_odemede_koltuk_satilmaz(self) -> None:
+        from bilet_sistemi.hatalar import OdemeReddedildiHatasi
+        # Cüzdan bakiyesi 3000 TL; üç VIP bilet (1000'er) + VIP giriş sonrası bakiye yetmez.
+        for kod in ("B-1-1", "B-1-2"):
+            self.gise.satin_al("K1", kod, "standart", ["vip"], odeme="cuzdan")  # 1150 + 1150
+        with self.assertRaises(OdemeReddedildiHatasi):
+            self.gise.satin_al("K1", "B-1-3", "standart", ["vip"], odeme="cuzdan")
+        self.assertEqual(self.gise.koltuk_bul("K1", "B-1-3").durum_adi, "Boş")
+        self.assertEqual(len(self.gise.satislar()), 2)
+
+    def test_satilmis_koltuk_icin_alinan_odeme_iade_edilir(self) -> None:
+        self.gise.satin_al("K1", "A-1-1")
+        kart = self.gise.odeme_yontemi_bul("kart")
+        with self.assertRaises(GecersizIslemHatasi):
+            self.gise.satin_al("K1", "A-1-1", odeme="kart")
+        islem = kart._istemci._transactions["KP-000001"]
+        self.assertTrue(islem["refunded"])
+        self.assertEqual(len(self.gise.satislar()), 1)
+
+    def test_gecersiz_odeme_kodu_hicbir_sey_yapmaz(self) -> None:
+        with self.assertRaises(GecersizSecimHatasi):
+            self.gise.satin_al("K1", "A-1-1", odeme="kripto")
+        self.assertEqual(self.gise.koltuk_bul("K1", "A-1-1").durum_adi, "Boş")
+
+    def test_odeme_yontemi_verilmeyen_gise_yalniz_nakit_kabul_eder(self) -> None:
+        gise = BiletGisesi(ornek_gise(BUGUN).etkinlikler(), bugun=BUGUN)
+        self.assertEqual([kod for kod, _ in gise.odeme_yontemleri()], ["nakit"])
+
+
 class IptalVeRaporTestleri(unittest.TestCase):
 
     def setUp(self) -> None:

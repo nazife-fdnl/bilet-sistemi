@@ -59,7 +59,8 @@ ROL_YORUMLARI = {
                  ["Strategy", "ConcreteStrategy", "Context"]),
     "Decorator": (["ekstra/hizmet.py", "etkinlik/bilet.py"],
                   ["Component", "ConcreteComponent", "Decorator", "ConcreteDecorator"]),
-    "Adapter": (["odeme/yontemler.py", "odeme/harici.py"], ["Target", "Adapter", "Adaptee"]),
+    "Adapter": (["odeme/yontemler.py", "odeme/harici.py", "uygulama/gise.py"],
+                ["Target", "Adapter", "Adaptee", "Client"]),
 }
 
 
