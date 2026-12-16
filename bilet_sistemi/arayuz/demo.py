@@ -11,6 +11,8 @@ from bilet_sistemi.ekstra import IptalSigortasi, Otopark, VipGiris
 from bilet_sistemi.etkinlik import KonserOlusturucu, TiyatroOlusturucu
 from bilet_sistemi.fiyat import ErkenKayitIndirimi, KurumsalIndirim, OgrenciIndirimi
 from bilet_sistemi.hatalar import GecersizIslemHatasi
+from bilet_sistemi.komut import IslemYoneticisi, KoltukTutKomutu, SatinAlKomutu
+from bilet_sistemi.odeme import DijitalCuzdanAdaptoru, DijitalCuzdanApi, KartPosAdaptoru, KartPosClient
 from bilet_sistemi.salon import salon_olustur
 from bilet_sistemi.uygulama import ornek_gise
 
@@ -25,6 +27,9 @@ KULLANICI_SENARYOSU = [
     "4", "K1", "B-1-3",                      # satılmış koltuğu tutmaya çalış → hata
     "6", "1",                                # 1 numaralı satışı iptal et (kart ödemesi iade edilir)
     "7",                                     # satış raporu
+    "8",                                     # son işlemi (iptali) geri al: satış 1 yeniden geçerli
+    "10",                                    # işlem geçmişi
+    "9",                                     # yinele: satış 1 yeniden iptal edilir
     "2", "K1",                               # iptal sonrası harita
     "0",
 ]
@@ -38,7 +43,7 @@ def kullanici_demosu(cikti: Cikti = print, bugun: Optional[date] = None) -> None
 
 
 def kalip_turu(cikti: Cikti = print) -> None:
-    """Beş kalıbı tek tek, doğrudan sınıflarıyla gösterir."""
+    """Yedi kalıbı tek tek, doğrudan sınıflarıyla gösterir."""
 
     def baslik(metin: str) -> None:
         cikti("")
@@ -88,3 +93,28 @@ def kalip_turu(cikti: Cikti = print) -> None:
     cikti(str(salon))
     for blok in salon.cocuklar():
         cikti(f"  {blok}")
+
+    baslik("7. Ödeme sağlayıcıları (Adapter)")
+    istemci = KartPosClient("BILETSIS-001")
+    cikti(f"  Harici kütüphane: charge(amount_minor=50000, currency='TRY') -> "
+          f"{istemci.charge(50000, 'TRY', 'deneme')}")
+    yontemler = [KartPosAdaptoru(KartPosClient("BILETSIS-001")),
+                 DijitalCuzdanAdaptoru(DijitalCuzdanApi("BILETSIS"))]
+    for yontem in yontemler:
+        kayit = yontem.odeme_al(Decimal("500.00"), "Rock Gecesi")
+        yontem.iade_et(kayit)
+        cikti(f"  {yontem.ad:<15} odeme_al(500.00) -> {kayit.referans}, "
+              f"iade_et -> iade edildi: {kayit.iade_edildi}")
+
+    baslik("8. Geri al / yinele (Command)")
+    gise = ornek_gise()
+    yonetici = IslemYoneticisi()
+    yonetici.calistir(KoltukTutKomutu(gise, "F1", "A-1-5"))
+    satin_al = yonetici.calistir(SatinAlKomutu(gise, "F1", "A-1-5", odeme="kart"))
+    cikti(f"  {satin_al.aciklama}")
+    cikti(f"  geri_al() -> {yonetici.geri_al().aciklama} geri alındı; koltuk: "
+          f"{gise.koltuk_bul('F1', 'A-1-5').durum_adi}, ödeme iade: {satin_al.satis.odeme.iade_edildi}")
+    cikti(f"  yinele()  -> {yonetici.yinele().aciklama}")
+    cikti("  Geçmiş:")
+    for komut in yonetici.gecmis():
+        cikti(f"    - {komut.aciklama}")

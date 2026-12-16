@@ -78,7 +78,7 @@ class MenuTestleri(unittest.TestCase):
         self.assertIn("Toplam ciro: 0.00 TL", cikti)
 
     def test_hatalar_programi_durdurmaz(self) -> None:
-        _, cikti = calistir(["9", "2", "X9", "3", "K1", "A-1-1", "7", "0"])
+        _, cikti = calistir(["99", "2", "X9", "3", "K1", "A-1-1", "7", "0"])
         self.assertIn("Geçersiz seçim", cikti)
         self.assertIn("Hata: 'X9' kodlu etkinlik yok.", cikti)
         self.assertIn("Hata: 1-4 arası bir tarife numarası girin.", cikti)
@@ -108,6 +108,33 @@ class MenuTestleri(unittest.TestCase):
         self.assertEqual(gise.satislar(), [])
         self.assertEqual(gise.koltuk_bul("K1", "A-1-1").durum_adi, "Boş")
 
+    def test_geri_al_yinele_ve_gecmis(self) -> None:
+        gise, cikti = calistir(["4", "F1", "A-1-5", "10", "8", "9", "8", "10", "0"])
+        self.assertIn("1. Koltuk tutma: F1 A-1-5", cikti)
+        self.assertIn("Geri alındı: Koltuk tutma: F1 A-1-5", cikti)
+        self.assertIn("Yinelendi: Koltuk tutma: F1 A-1-5", cikti)
+        self.assertIn("Geri alınanlar (yinelenebilir):\n  - Koltuk tutma: F1 A-1-5", cikti)
+        self.assertEqual(gise.koltuk_bul("F1", "A-1-5").durum_adi, "Boş")
+
+    def test_satin_almayi_geri_almak_odemeyi_iade_eder(self) -> None:
+        gise, cikti = calistir(["3", "K1", "A-1-1", "1", "", "2", "E", "8", "7", "0"])
+        self.assertIn("Geri alındı: Satın alma: satış 1, Rock Gecesi A-1-1, 500.00 TL (Kredi kartı)", cikti)
+        satis = gise.satis_bul(1)
+        self.assertTrue(satis.iptal_edildi)
+        self.assertTrue(satis.odeme.iade_edildi)
+        self.assertIn("Toplam ciro: 0.00 TL", cikti)
+
+    def test_bos_gecmiste_geri_al_ve_yinele_hata_verir(self) -> None:
+        _, cikti = calistir(["8", "9", "10", "0"])
+        self.assertIn("Hata: Geri alınacak işlem yok.", cikti)
+        self.assertIn("Hata: Yinelenecek işlem yok.", cikti)
+        self.assertIn("Henüz işlem yok.", cikti)
+
+    def test_basarisiz_islem_gecmise_yazilmaz(self) -> None:
+        _, cikti = calistir(["5", "K1", "A-1-1", "10", "0"])
+        self.assertIn("Hata: A-1-1: boş koltuk bırakılamaz", cikti)
+        self.assertIn("Henüz işlem yok.", cikti)
+
     def test_satis_numarasi_sayi_olmali(self) -> None:
         _, cikti = calistir(["6", "abc", "0"])
         self.assertIn("Hata: Satış numarası bir sayı olmalı.", cikti)
@@ -122,6 +149,8 @@ class DemoTestleri(unittest.TestCase):
         self.assertIn("Satış tamamlandı. Satış no: 3", cikti)
         self.assertIn("Hata: B-1-3: satılmış koltuk tutulamaz.", cikti)
         self.assertIn("Toplam ciro: 507.50 TL", cikti)
+        self.assertIn("Geri alındı: Satış iptali: satış 1", cikti)
+        self.assertIn("Yinelendi: Satış iptali: satış 1", cikti)
         self.assertTrue(cikti.rstrip().endswith("Güle güle!"))
 
     def test_kalip_turu_hatasiz_tamamlanir(self) -> None:
@@ -129,6 +158,10 @@ class DemoTestleri(unittest.TestCase):
         kalip_turu(satirlar.append)
         cikti = "\n".join(satirlar)
         self.assertIn("Toplam: 797.50 TL", cikti)
+        self.assertIn("=== 7. Ödeme sağlayıcıları (Adapter) ===", cikti)
+        self.assertIn("odeme_al(500.00) -> KP-000001, iade_et -> iade edildi: True", cikti)
+        self.assertIn("=== 8. Geri al / yinele (Command) ===", cikti)
+        self.assertIn("geri alındı; koltuk: Tutuldu, ödeme iade: True", cikti)
         self.assertIn("Salon(Kültür Merkezi, 49/52 boş)", cikti)
 
 

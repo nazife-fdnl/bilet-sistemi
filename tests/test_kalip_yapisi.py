@@ -31,6 +31,13 @@ from bilet_sistemi.fiyat import (
     OgrenciIndirimi,
     StandartFiyat,
 )
+from bilet_sistemi.komut import (
+    KoltukBirakKomutu,
+    KoltukTutKomutu,
+    Komut,
+    SatinAlKomutu,
+    SatisIptalKomutu,
+)
 from bilet_sistemi.odeme import DijitalCuzdanAdaptoru, KartPosAdaptoru, OdemeYontemi
 from bilet_sistemi.salon import Koltuk, KoltukGrubu, SalonBileseni
 
@@ -45,6 +52,7 @@ KALIPLAR = {
     "Strategy": (FiyatStratejisi, [StandartFiyat, OgrenciIndirimi, ErkenKayitIndirimi, KurumsalIndirim]),
     "Decorator": (EkstraHizmet, [VipGiris, IptalSigortasi, Otopark]),
     "Adapter": (OdemeYontemi, [KartPosAdaptoru, DijitalCuzdanAdaptoru]),
+    "Command": (Komut, [SatinAlKomutu, KoltukTutKomutu, KoltukBirakKomutu, SatisIptalKomutu]),
 }
 
 # Kalıp → (rol yorumlarının bulunması gereken dosyalar, beklenen roller)
@@ -61,6 +69,8 @@ ROL_YORUMLARI = {
                   ["Component", "ConcreteComponent", "Decorator", "ConcreteDecorator"]),
     "Adapter": (["odeme/yontemler.py", "odeme/harici.py", "uygulama/gise.py"],
                 ["Target", "Adapter", "Adaptee", "Client"]),
+    "Command": (["komut/komutlar.py", "uygulama/gise.py", "arayuz/cli.py"],
+                ["Command", "ConcreteCommand", "Invoker", "Receiver", "Client"]),
 }
 
 

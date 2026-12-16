@@ -53,6 +53,10 @@ EKSTRALAR: "OrderedDict[str, Tuple[str, Type[EkstraHizmet]]]" = OrderedDict([
 # [Adapter kalıbı] Rol: Client
 # Gişe ödemeleri yalnızca OdemeYontemi arayüzü üzerinden alır ve iade eder;
 # hangi sağlayıcı kütüphanesinin arkada çalıştığını bilmez.
+#
+# [Command kalıbı] Rol: Receiver
+# Komutlar (komut/komutlar.py) işi bu sınıfın metotlarına yaptırır; geri alma
+# için gereken ters işlemler de (satis_iptal, satis_geri_yukle, koltuk_birak) buradadır.
 class BiletGisesi:
     """Etkinlikleri ve satışları yöneten uygulama servisi.
 
@@ -63,6 +67,7 @@ class BiletGisesi:
       - ekstralar:                    Decorator (EKSTRALAR)
       - tut / sat / bırak / iptal:    State (Koltuk)
       - ödeme ve iade:                Adapter (OdemeYontemi; bu sınıf Client'tır)
+      - geri al / yinele:             Command (komutlar bu sınıfı Receiver olarak kullanır)
     """
 
     def __init__(self, etkinlikler: Sequence[Etkinlik], bugun: Optional[date] = None,
@@ -200,6 +205,28 @@ class BiletGisesi:
             self.odeme_yontemi_bul(satis.odeme_kodu).iade_et(satis.odeme)
         satis.koltuk.iptal_et()
         satis.iptal_edildi = True
+        return satis
+
+    def satis_geri_yukle(self, no: int) -> Satis:
+        """İptal edilmiş satışı aynı numarayla yeniden geçerli yapar.
+
+        Ödeme aynı yöntemle ve aynı tutarla yeniden alınır; koltuk bu arada
+        başkasına satıldıysa ödeme iade edilir ve hata verilir.
+        """
+        satis = self.satis_bul(no)
+        if not satis.iptal_edildi:
+            raise GecersizIslemHatasi(f"{no} numaralı satış iptal edilmemiş.")
+        if satis.etkinlik.kalan_gun(self.bugun) < 0:
+            raise GecersizIslemHatasi(f"{satis.etkinlik.ad} etkinliği geçmişte kaldı; bilet satılamaz.")
+        yontem = self.odeme_yontemi_bul(satis.odeme_kodu)
+        odeme_kaydi = yontem.odeme_al(satis.tutar, f"{satis.etkinlik.ad} / {satis.koltuk.kod}")
+        try:
+            satis.koltuk.sat()
+        except BiletSistemiHatasi:
+            yontem.iade_et(odeme_kaydi)
+            raise
+        satis.odeme = odeme_kaydi
+        satis.iptal_edildi = False
         return satis
 
     # --- Rapor ---

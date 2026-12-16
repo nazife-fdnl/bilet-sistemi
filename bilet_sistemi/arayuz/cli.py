@@ -6,6 +6,13 @@ from typing import Callable, Iterable, Iterator, List
 
 from bilet_sistemi.arayuz.gorunum import koltuk_haritasi
 from bilet_sistemi.hatalar import BiletSistemiHatasi, GecersizIslemHatasi, GecersizSecimHatasi
+from bilet_sistemi.komut import (
+    IslemYoneticisi,
+    KoltukBirakKomutu,
+    KoltukTutKomutu,
+    SatinAlKomutu,
+    SatisIptalKomutu,
+)
 from bilet_sistemi.uygulama import EKSTRALAR, TARIFELER, BiletGisesi
 
 Girdi = Callable[[str], str]
@@ -25,12 +32,19 @@ MENU = """
 5) Tutulan koltuğu bırak
 6) Satış iptal et
 7) Satışlar ve rapor
+8) Son işlemi geri al
+9) Yinele
+10) İşlem geçmişi
 0) Çıkış
 ================================"""
 
 
+# [Command kalıbı] Rol: Client
+# Kullanıcının seçtiği işlem için komut nesnesini (alıcısı gişe olacak şekilde)
+# oluşturur ve işlem yöneticisine (Invoker) verir; geri al / yinele isteklerini
+# de yöneticiye iletir.
 class KomutSatiriArayuzu:
-    """Kullanıcıdan komut alıp BiletGisesi'ne ileten arayüz (kalıp rolü değildir).
+    """Kullanıcıdan komut alıp BiletGisesi'ne ileten menülü arayüz.
 
     'girdi' ve 'cikti' dışarıdan verilebildiği için testlerde ve demo
     modunda klavye yerine hazır bir senaryo kullanılabilir.
@@ -38,6 +52,7 @@ class KomutSatiriArayuzu:
 
     def __init__(self, gise: BiletGisesi, girdi: Girdi = input, cikti: Cikti = print) -> None:
         self.gise = gise
+        self.islemler = IslemYoneticisi()
         self._girdi = girdi
         self._yaz = cikti
 
@@ -53,6 +68,9 @@ class KomutSatiriArayuzu:
             "5": self.koltuk_birak,
             "6": self.satis_iptal,
             "7": self.rapor,
+            "8": self.geri_al,
+            "9": self.yinele,
+            "10": self.islem_gecmisi,
         }
         while True:
             self._yaz(MENU)
@@ -64,7 +82,7 @@ class KomutSatiriArayuzu:
                 break
             islem = islemler.get(secim)
             if islem is None:
-                self._yaz("Geçersiz seçim, 0-7 arası bir sayı girin.")
+                self._yaz("Geçersiz seçim, 0-10 arası bir sayı girin.")
                 continue
             try:
                 islem()
@@ -112,25 +130,30 @@ class KomutSatiriArayuzu:
         if self._sor("Onaylıyor musunuz? (E/H): ").upper() != "E":
             self._yaz("Satın alma iptal edildi.")
             return
-        satis = self.gise.satin_al(etkinlik.kod, koltuk_kodu, tarife, ekstralar, odeme)
+        komut = self.islemler.calistir(
+            SatinAlKomutu(self.gise, etkinlik.kod, koltuk_kodu, tarife, ekstralar, odeme))
+        satis = komut.satis
         self._yaz(f"Satış tamamlandı. Satış no: {satis.no}  Tutar: {satis.tutar} TL  "
                   f"Ödeme: {satis.odeme.yontem} ({satis.odeme.referans})")
 
     def koltuk_tut(self) -> None:
         etkinlik = self._etkinlik_sor()
-        koltuk = self.gise.koltuk_tut(etkinlik.kod, self._sor("Koltuk kodu: "))
+        koltuk = self.gise.koltuk_bul(etkinlik.kod, self._sor("Koltuk kodu: "))
+        self.islemler.calistir(KoltukTutKomutu(self.gise, etkinlik.kod, koltuk.kod))
         self._yaz(f"{koltuk.kod} koltuğu tutuldu.")
 
     def koltuk_birak(self) -> None:
         etkinlik = self._etkinlik_sor()
-        koltuk = self.gise.koltuk_birak(etkinlik.kod, self._sor("Koltuk kodu: "))
+        koltuk = self.gise.koltuk_bul(etkinlik.kod, self._sor("Koltuk kodu: "))
+        self.islemler.calistir(KoltukBirakKomutu(self.gise, etkinlik.kod, koltuk.kod))
         self._yaz(f"{koltuk.kod} koltuğu bırakıldı, yeniden satışta.")
 
     def satis_iptal(self) -> None:
         metin = self._sor("İptal edilecek satış no: ")
         if not sayi_mi(metin):
             raise GecersizSecimHatasi("Satış numarası bir sayı olmalı.")
-        satis = self.gise.satis_iptal(int(metin))
+        self.islemler.calistir(SatisIptalKomutu(self.gise, int(metin)))
+        satis = self.gise.satis_bul(int(metin))
         self._yaz(f"{satis.no} numaralı satış iptal edildi, {satis.koltuk.kod} koltuğu yeniden satışta.")
         if satis.odeme is not None:
             self._yaz(f"Ödeme iade edildi: {satis.odeme.yontem} ({satis.odeme.referans}), {satis.tutar} TL")
@@ -150,6 +173,28 @@ class KomutSatiriArayuzu:
         for etkinlik, adet, ciro in self.gise.etkinlik_ozeti():
             self._yaz(f"  {etkinlik.kod} {etkinlik.ad:<27} {adet:>3} bilet  {str(ciro):>9} TL")
         self._yaz(f"Toplam ciro: {self.gise.toplam_ciro()} TL")
+
+    def geri_al(self) -> None:
+        komut = self.islemler.geri_al()
+        self._yaz(f"Geri alındı: {komut.aciklama}")
+
+    def yinele(self) -> None:
+        komut = self.islemler.yinele()
+        self._yaz(f"Yinelendi: {komut.aciklama}")
+
+    def islem_gecmisi(self) -> None:
+        gecmis = self.islemler.gecmis()
+        bekleyen = self.islemler.yinelenebilirler()
+        if not gecmis and not bekleyen:
+            self._yaz("Henüz işlem yok.")
+            return
+        self._yaz("\nİşlem geçmişi (en son yapılan en altta):")
+        for i, komut in enumerate(gecmis, start=1):
+            self._yaz(f"  {i}. {komut.aciklama}")
+        if bekleyen:
+            self._yaz("Geri alınanlar (yinelenebilir):")
+            for komut in reversed(bekleyen):
+                self._yaz(f"  - {komut.aciklama}")
 
     # --- Seçim yardımcıları ---
 
