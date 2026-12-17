@@ -35,7 +35,10 @@ tarife ve ekstra hizmet seçerek bilet satar, satışı iptal eder ve satış ra
 | Tür fiyatı | Etkinlik türünün kuralı uygulanmış, indirimsiz fiyat. |
 | Tarife | Tür fiyatına uygulanan indirim kuralı (kod: `standart`, `ogrenci`, `erken`, `kurumsal`). |
 | Ekstra hizmet | Bilete eklenen ücretli hizmet (kod: `vip`, `otopark`, `sigorta`). |
-| Satış | Numaralı satış kaydı (`Satis`): `no`, `etkinlik`, `koltuk`, `bilet`, `tutar`, `tarife` (tarifenin **adı**, örn. `"Erken kayıt"`), `ekstralar` (ekstra **kodları** listesi, örn. `["vip", "sigorta"]`), `iptal_edildi`. |
+| Satış | Numaralı satış kaydı (`Satis`): `no`, `etkinlik`, `koltuk`, `bilet`, `tutar`, `tarife` (tarifenin **adı**, örn. `"Erken kayıt"`), `ekstralar` (ekstra **kodları** listesi, örn. `["vip", "sigorta"]`), `iptal_edildi`, `odeme` (alınan ödemenin kaydı), `odeme_kodu` (ödeme yönteminin kodu). |
+| Ödeme yöntemi | Kod → yöntem: `nakit` (Nakit), `kart` (Kredi kartı, KartPos sanal POS), `cuzdan` (Dijital cüzdan). |
+| Ödeme kaydı | `OdemeKaydi`: `yontem` (ad), `tutar`, `referans` (`NAKIT-0001`, `KP-000001`, `CZ-00001` …), `iade_edildi`. |
+| İşlem | Menüden yapılan ve geri alınabilen gişe işlemi: satın alma, koltuk tutma, koltuk bırakma, satış iptali. |
 
 ## 3. İş kuralları
 
@@ -129,8 +132,9 @@ yarımlar yukarı (ROUND_HALF_UP).
 - Satış yalnızca `Boş` veya `Tutuldu` koltuğa yapılır; sonunda koltuk `Satıldı` olur.
 - Etkinlik tarihi geçmişse (`kalan_gun < 0`) satış yapılmaz:
   `{etkinlik} etkinliği geçmişte kaldı; bilet satılamaz.` (`GecersizIslemHatasi`).
-- `satin_al` denetim sırası: etkinlik → koltuk → etkinlik tarihi → tarife → ekstralar → satış
-  (`bilet_sat`, koltuk durumu). İlk başarısız denetimin hatası fırlatılır.
+- `satin_al` sırası: etkinlik → koltuk → etkinlik tarihi → tarife → ekstralar → ödeme yöntemi
+  kodu → **ödeme alınır** (teklif tutarı kadar) → satış (`bilet_sat`, koltuk durumu). İlk başarısız
+  adımın hatası fırlatılır (K11).
 - `fiyat_teklifi` tarih ve satılabilirlik denetimi yapmaz; satılmış koltuk uyarısını
   (`koltuk satılamaz (durum: …)`) arayüz, tarife sormadan önce verir.
 - Satış numaraları 1'den başlar, her başarılı satışta 1 artar; iptal numarayı geri vermez.
@@ -141,7 +145,12 @@ yarımlar yukarı (ROUND_HALF_UP).
 
 ### K8. İptal
 
-- Satış iptal edilince koltuk `Boş` olur, kayıt `iptal_edildi = True` işaretlenir.
+- Satış iptal edilince önce ödeme **aynı yöntemle iade edilir** (iade başarısız olursa koltuk
+  satılmış kalır), sonra koltuk `Boş` olur, kayıt `iptal_edildi = True` işaretlenir.
+- İptal edilmiş bir satış `satis_geri_yukle(no)` ile **aynı numarayla** yeniden geçerli yapılabilir
+  (Command'ın iptali geri alması bunu kullanır): ödeme aynı yöntemle ve aynı tutarla yeniden
+  alınır, koltuk `Satıldı` olur. Satış iptal edilmemişse `{no} numaralı satış iptal edilmemiş.`;
+  koltuk bu arada başkasına satıldıysa alınan ödeme iade edilir ve koltuğun durum hatası verilir.
 - İptal edilmiş satış tekrar iptal edilemez: `{no} numaralı satış zaten iptal edilmiş.` (`GecersizIslemHatasi`).
 - İptal edilen koltuk yeniden satılabilir.
 
@@ -150,6 +159,42 @@ yarımlar yukarı (ROUND_HALF_UP).
 - Toplam ciro ve etkinlik özeti yalnızca **geçerli** (iptal edilmemiş) satışları sayar.
 - Etkinlik özeti her etkinlik için `(etkinlik, bilet sayısı, ciro)` verir, etkinlik sırasıyla.
 - Satış listesi istenirse iptal edilenleri de gösterir.
+
+### K11. Ödeme (Adapter)
+
+- Gişe ödemeyi yalnızca `OdemeYontemi` arayüzüyle alır (`odeme_al`) ve iade eder (`iade_et`).
+  Gişeye ödeme yöntemi verilmezse yalnızca `nakit` kabul edilir; örnek gişede sırasıyla `nakit`,
+  `kart`, `cuzdan` vardır.
+- Ödeme reddedilirse (`OdemeReddedildiHatasi`) **koltuk satılmaz, kayıt oluşmaz.** Mesajlar:
+  `Ödeme reddedildi (Kredi kartı): kart işlem limiti aşıldı.`, `Ödeme reddedildi (Dijital cüzdan): cüzdan bakiyesi yetersiz.`
+- Ödeme alındıktan sonra koltuk satılamazsa (ör. zaten satılmış) ödeme aynı yöntemle **iade edilir**
+  ve koltuğun durum hatası fırlatılır.
+- Kart sağlayıcısı (`KartPosClient`) tutarı kuruş alır: 1045.00 TL → 104500. İşlem üst sınırı
+  varsayılan 20.000 TL'dir (`limit_minor = 2_000_000`). Cüzdan (`DijitalCuzdanApi`) müşteri
+  bakiyesinden düşer; örnek gişede bakiye 3000.00 TL'dir; iade bakiyeyi geri yükler.
+- Bir ödeme kaydı yalnızca bir kez iade edilebilir: `{referans} numaralı ödeme zaten iade edilmiş.`
+
+### K12. Geri al, yinele, işlem geçmişi (Command)
+
+- Menüden yapılan satın alma, koltuk tutma, koltuk bırakma ve satış iptali komut olarak çalışır
+  ve başarılıysa işlem geçmişine yazılır. **Başarısız işlem geçmişe yazılmaz.**
+- **Geri al** en son yapılan işlemin tersini yapar:
+
+  | İşlem | Geri alınınca |
+  | --- | --- |
+  | Satın alma | Satış iptal edilir, ödeme iade edilir; koltuk satıştan önce `Tutuldu` ise yeniden tutulur, değilse `Boş` olur. |
+  | Koltuk tutma | Koltuk bırakılır. |
+  | Koltuk bırakma | Koltuk yeniden tutulur. |
+  | Satış iptali | Aynı satış aynı numarayla geri gelir, ödeme yeniden alınır (K8). |
+
+- Geri alma başarısız olursa (ör. ödeme reddedildi) işlem geçmişte kalır.
+- **Yinele** en son geri alınan işlemi yeniden çalıştırır. Satın almanın yinelenmesi **yeni** bir
+  satış yapar (yeni numara, yeni ödeme). Yeni bir işlem yapılınca yinelenebilir işlemler silinir.
+- Geçmiş boşken: `Geri alınacak işlem yok.`; yinelenecek işlem yokken: `Yinelenecek işlem yok.`
+  (ikisi de `GecersizIslemHatasi`).
+- İşlem açıklamaları: `Satın alma: satış {no}, {etkinlik adı} {koltuk}, {tutar} TL ({ödeme yöntemi})`,
+  `Koltuk tutma: {etkinlik kodu} {koltuk}`, `Koltuk bırakma: {etkinlik kodu} {koltuk}`,
+  `Satış iptali: satış {no}`.
 
 ### K10. Hatalar
 
@@ -165,6 +210,9 @@ adıdır (`Etkinlik.ad`).
 | `BulunamadiHatasi` | `{no} numaralı satış yok.` | Olmayan satış no |
 | `GecersizSecimHatasi` | `'{kod}' diye bir tarife yok.` | Tanımsız tarife kodu |
 | `GecersizSecimHatasi` | `'{kod}' diye bir ekstra hizmet yok.` | Tanımsız ekstra kodu |
+| `GecersizSecimHatasi` | `'{kod}' diye bir ödeme yöntemi yok.` | Tanımsız ödeme yöntemi kodu |
+| `OdemeReddedildiHatasi` | K11'deki mesajlar | Sağlayıcı ödemeyi reddetti |
+| `GecersizIslemHatasi` | K11, K12'deki mesajlar | İkinci iade, boş geçmişte geri al / yinele |
 | `GecersizSecimHatasi` | Bölüm 5'teki menü mesajları | Menüde geçersiz numara |
 
 ## 4. Örnek veri (`ornek_gise(bugun)`)
@@ -192,6 +240,9 @@ tiyatroda geçersizdir. `bugun` verilmezse sistem tarihi kullanılır.
 5) Tutulan koltuğu bırak
 6) Satış iptal et
 7) Satışlar ve rapor
+8) Son işlemi geri al
+9) Yinele
+10) İşlem geçmişi
 0) Çıkış
 ================================
 Seçiminiz:
@@ -201,11 +252,14 @@ Seçiminiz:
 | --- | --- | --- | --- |
 | 1 | Etkinlikleri listele | — | Her etkinlik için kod, tür, ad, tarih (ISO), kalan gün, `boş/kapasite` |
 | 2 | Salon ve koltuk haritası | `Etkinlik kodu (ör. K1): ` | `{ad} ({tür})` satırı ve koltuk haritası |
-| 3 | Bilet satın al | `Etkinlik kodu (ör. K1): ` → (harita) → `Koltuk kodu (ör. A-1-5): ` → tarife listesi, `Tarife no: ` → ekstra listesi, `Ekstra no(lar): ` (virgülle; boş = yok) → teklif → `Onaylıyor musunuz? (E/H): ` | Teklif: `Bilet : {açıklama}` ve `Tutar : {tutar} TL`; onaydan sonra `Satış tamamlandı. Satış no: {no}  Tutar: {tutar} TL` |
+| 3 | Bilet satın al | `Etkinlik kodu (ör. K1): ` → (harita) → `Koltuk kodu (ör. A-1-5): ` → tarife listesi, `Tarife no: ` → ekstra listesi, `Ekstra no(lar): ` (virgülle; boş = yok) → teklif → ödeme listesi (`1) Nakit`, `2) Kredi kartı`, `3) Dijital cüzdan`), `Ödeme yöntemi no: ` → `Onaylıyor musunuz? (E/H): ` | Teklif: `Bilet : {açıklama}` ve `Tutar : {tutar} TL`; onaydan sonra `Satış tamamlandı. Satış no: {no}  Tutar: {tutar} TL  Ödeme: {yöntem} ({referans})` |
 | 4 | Koltuk tut | `Etkinlik kodu (ör. K1): `, `Koltuk kodu: ` | `{kod} koltuğu tutuldu.` |
 | 5 | Tutulan koltuğu bırak | `Etkinlik kodu (ör. K1): `, `Koltuk kodu: ` | `{kod} koltuğu bırakıldı, yeniden satışta.` |
-| 6 | Satış iptal et | `İptal edilecek satış no: ` | `{no} numaralı satış iptal edildi, {kod} koltuğu yeniden satışta.` |
-| 7 | Satışlar ve rapor | — | Satış yoksa `Henüz satış yok.`; varsa her satış (iptaller dahil, durum `Geçerli` / `İPTAL`); `Etkinlik bazında:` özeti; `Toplam ciro: {tutar} TL` |
+| 6 | Satış iptal et | `İptal edilecek satış no: ` | `{no} numaralı satış iptal edildi, {kod} koltuğu yeniden satışta.` ve ödeme varsa `Ödeme iade edildi: {yöntem} ({referans}), {tutar} TL` |
+| 7 | Satışlar ve rapor | — | Satış yoksa `Henüz satış yok.`; varsa her satış (iptaller dahil; ödeme yöntemi; durum `Geçerli` / `İPTAL`); `Etkinlik bazında:` özeti; `Toplam ciro: {tutar} TL` |
+| 8 | Son işlemi geri al | — | `Geri alındı: {işlem açıklaması}` (K12) |
+| 9 | Yinele | — | `Yinelendi: {işlem açıklaması}` |
+| 10 | İşlem geçmişi | — | Geçmiş boşsa `Henüz işlem yok.`; değilse `İşlem geçmişi (en son yapılan en altta):` ve numaralı açıklamalar; geri alınmış işlem varsa `Geri alınanlar (yinelenebilir):` ve altında `  - {açıklama}` satırları |
 | 0 | Çıkış | — | `Güle güle!` |
 
 Satın almada koltuk satılamaz durumdaysa (`Satıldı`) teklif verilmez, tarife sorulmaz:
@@ -217,7 +271,8 @@ ana menüye dönülür** (soru tekrar sorulmaz, program çökmez). Menü mesajla
 
 | Durum | Yazılan |
 | --- | --- |
-| Menüde 0-7 dışı seçim | `Geçersiz seçim, 0-7 arası bir sayı girin.` (`Hata:` öneki yok) |
+| Menüde 0-10 dışı seçim | `Geçersiz seçim, 0-10 arası bir sayı girin.` (`Hata:` öneki yok) |
+| Ödeme yöntemi numarası 1-3 dışı veya sayı değil | `Hata: 1-3 arası bir ödeme yöntemi numarası girin.` |
 | Tarife numarası 1-4 dışı veya sayı değil | `Hata: 1-4 arası bir tarife numarası girin.` |
 | Ekstra numarası 1-3 dışı veya sayı değil | `Hata: '{parça}' geçerli bir ekstra numarası değil.` |
 | Satış no sayı değil | `Hata: Satış numarası bir sayı olmalı.` |
@@ -243,24 +298,31 @@ kategori bloğun ilk koltuğunun kategorisidir.
 ### Demo modları
 
 `python3 main.py --demo` menüyü `ornek_gise()` ile şu cevaplarla çalıştırır
-(`KULLANICI_SENARYOSU`): listele; K1 haritası; **K1 B-1-3** erken kayıt + VIP giriş + sigorta
-(1045.00, satış 1); **T1 P-2-4** öğrenci (262.50, satış 2); F1 A-1-5 tut; **F1 A-1-5** kurumsal +
-otopark (245.00, satış 3); K1 B-1-3 tutmayı dene → `Hata: B-1-3: satılmış koltuk tutulamaz.`;
-satış 1'i iptal et; rapor (`Toplam ciro: 507.50 TL`); K1 haritası; `0`.
+(`KULLANICI_SENARYOSU`): listele; K1 haritası; **K1 B-1-3** erken kayıt + VIP giriş + sigorta,
+kredi kartı (1045.00, satış 1, `KP-000001`); **T1 P-2-4** öğrenci, nakit (262.50, satış 2); F1 A-1-5
+tut; **F1 A-1-5** kurumsal + otopark, dijital cüzdan (245.00, satış 3); K1 B-1-3 tutmayı dene →
+`Hata: B-1-3: satılmış koltuk tutulamaz.`; satış 1'i iptal et (kart ödemesi iade edilir); rapor
+(`Toplam ciro: 507.50 TL`); `8` geri al (`Geri alındı: Satış iptali: satış 1`); `10` işlem geçmişi;
+`9` yinele (`Yinelendi: Satış iptali: satış 1`); K1 haritası; `0`.
 Cevaplar `senaryo_girdisi` ile soruyla birlikte ekrana yazılır (`Seçiminiz: 1`).
 
-`python3 main.py --kaliplar` beş kalıbı doğrudan sınıflarıyla gösterir:
+`python3 main.py --kaliplar` yedi kalıbı doğrudan sınıflarıyla gösterir:
 1. `salon_olustur("Kültür Merkezi", {"A": (5, 8), "B": (2, 6)}, vip_bloklar=["B"])` (52 koltuk) yazdırılır.
 2. `KonserOlusturucu("Rock Gecesi", Decimal("500"))` ile A-3-4 standart (500.00), A-3-5 öğrenci (350.00), B-1-1 erken kayıt 45 gün (800.00) satılır.
 3. `TiyatroOlusturucu("Hamlet", Decimal("300"))` ile A-1-1 kurumsal satılır (300 × 1,25 × 0,85 = 318.75).
 4. A-3-4 bileti `IptalSigortasi(Otopark(VipGiris(bilet)))` ile sarılır: `Toplam: 797.50 TL`.
 5. A-5-8 tutulup bırakılır; satılmış A-3-4'e tekrar satış denenir (hata yazdırılır); A-3-4 iptal edilir.
 6. Son durum: `Salon(Kültür Merkezi, 49/52 boş)`.
+7. Adapter: `KartPosClient.charge(50000, "TRY", ...)` ham sonucu (sözlük), ardından kart ve cüzdan
+   adaptörleriyle `odeme_al(500.00)` ve `iade_et` (`KP-000001`, `CZ-00001`, iade edildi: True).
+8. Command: yeni bir `ornek_gise()` üzerinde F1 A-1-5 tutma ve kartla satın alma komutları;
+   `geri_al()` (koltuk yeniden `Tutuldu`, ödeme iade), `yinele()` (satış 2) ve geçmiş listesi.
 
 ## 6. Kalıp gereksinimleri (ders kuralları)
 
 - En az dört GoF kalıbı; yaratımsal, yapısal ve davranışsal gruplardan en az biri.
-  Bu projede: Factory Method, Composite, Decorator, Strategy, State.
+  Bu projede: Factory Method, Composite, Decorator, Strategy, State; genişletme ödeviyle
+  Adapter ve Command (gerekçe: [GENISLETME.md](GENISLETME.md)).
 - Her rol ayrı ve anlamlı adlandırılmış bir sınıfla karşılanır; arayüzler `abc.ABC` ile yazılır.
 - Kalıplar elle yazılır (çerçeve veya kütüphanenin hazır kalıbı sayılmaz).
 - Her rol, kodda `# [Kalıp adı kalıbı] Rol: RolAdı` biçiminde yorumla işaretlenir.
@@ -276,6 +338,8 @@ Cevaplar `senaryo_girdisi` ile soruyla birlikte ekrana yazılır (`Seçiminiz: 1
 | K4 | `tests/test_fiyat.py`, `tests/test_gise.py` |
 | K5, K6 | `tests/test_ekstra.py`, `tests/test_gise.py` |
 | K7, K8, K9, K10 | `tests/test_gise.py` |
+| K11 | `tests/test_odeme.py`, `tests/test_gise.py` (`OdemeTestleri`) |
+| K12 | `tests/test_komut.py`, `tests/test_arayuz.py` |
 | Bölüm 4 | `tests/test_gise.py` (`OrnekVeriTestleri`) |
 | Bölüm 5 | `tests/test_arayuz.py` |
 | Bölüm 6 | `tests/test_kalip_yapisi.py` |

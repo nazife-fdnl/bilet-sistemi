@@ -16,7 +16,7 @@ Beklenen sonucun sonu (süre değişebilir):
 
 ```
 ----------------------------------------------------------------------
-Ran 90 tests in 0.025s
+Ran 130 tests in 0.030s
 
 OK
 ```
@@ -40,10 +40,12 @@ python3 -m unittest tests.test_gise.SatisTestleri.test_tiyatro_ogrenci   # tek b
 | `tests/test_etkinlik.py` | Factory Method | 6 | Her oluşturucunun kendi bilet türünü üretmesi; konser, tiyatro, konferans fiyat kuralları; satılmış koltuğa bilet verilmemesi |
 | `tests/test_fiyat.py` | Strategy | 8 | Dört tarife; stratejinin tür fiyatından sonra uygulanması; çalışma anında değiştirilmesi |
 | `tests/test_ekstra.py` | Decorator | 8 | Ekstraların fiyata ve açıklamaya eklenmesi; iç içe ve tekrarlı sarma; sarma sırasının etkisi; indirimin ekstralara uygulanmaması; 40 katmanlı sarmanın doğru ve hızlı hesaplanması |
-| `tests/test_gise.py` | Uygulama (uçtan uca) | 27 | Örnek veri; satış, fiyat teklifi, tutma/bırakma, iptal, rapor; satış tutarının sabit kalması; geçmiş etkinliğe satış engeli; geçersiz seçimde koltuğun satılmaması; hata türleri |
-| `tests/test_arayuz.py` | Arayüz | 15 | Menü akışları, onay, hata mesajları, `²` gibi karakterlerde çökmeme, satılmış koltuğa teklif verilmemesi, koltuk haritası, `--demo` ve `--kaliplar` senaryoları |
-| `tests/test_kalip_yapisi.py` | Kalıp yapısı | 7 | Arayüzlerin soyut `abc.ABC` olması, somut sınıfların doğru arayüzden türemesi, beş kalıbın bütün rol yorumlarının (Decorator'ın Component rolleri dahil) kodda bulunması |
-| **Toplam** | | **90** | |
+| `tests/test_odeme.py` | Adapter | 12 | TL'nin kuruşa çevrilmesi; kart limiti ve cüzdan bakiyesi reddinin `OdemeReddedildiHatasi`'na çevrilmesi; iki adımlı cüzdan akışının tek çağrıda tamamlanması; iade ve ikinci iadenin reddi; bütün yöntemlerin aynı arayüzle kullanılması; uyarlanan kütüphanelerin hedef arayüzü uygulamaması |
+| `tests/test_komut.py` | Command | 14 | Her komutun çalışması ve geri alınması; satın almayı geri almanın ödemeyi iade edip tutulmuş koltuğu geri tutması; iptali geri almanın aynı satışı geri getirmesi; işlem yöneticisinin geçmiş, geri al, yinele kuralları; başarısız komut ve başarısız geri almanın geçmişi bozmaması |
+| `tests/test_gise.py` | Uygulama (uçtan uca) | 36 | Örnek veri; satış, fiyat teklifi, tutma/bırakma, iptal, rapor; ödeme yöntemleri, reddedilen ödemede koltuğun satılmaması, satılmış koltuk için alınan ödemenin iadesi; satış tutarının sabit kalması; geçmiş etkinliğe satış engeli; hata türleri |
+| `tests/test_arayuz.py` | Arayüz | 20 | Menü akışları (ödeme seçimi dahil), onay, hata mesajları, geri al / yinele / işlem geçmişi menüleri, koltuk haritası, `--demo` ve `--kaliplar` senaryoları |
+| `tests/test_kalip_yapisi.py` | Kalıp yapısı | 7 | Arayüzlerin soyut `abc.ABC` olması, somut sınıfların doğru arayüzden türemesi, yedi kalıbın bütün rol yorumlarının kodda bulunması |
+| **Toplam** | | **130** | |
 
 ## 4. Örnek senaryolar ve beklenen değerler
 
@@ -59,7 +61,9 @@ Testlerdeki hesaplar, sonuçları elle kontrol edebilmeniz için (program tutarl
 | Konferans, kurumsal + otopark | 200 × 0,85 + 75 | 245,00 TL |
 | Sigorta en dışta: Sigorta(VIP(500 TL)) | (500 + 150) × 1,10 | 715,00 TL |
 | Sigorta içte: VIP(Sigorta(500 TL)) | 500 × 1,10 + 150 | 700,00 TL |
-| `--demo` senaryosu sonunda toplam ciro | 262,50 + 245,00 (1045,00 iptal) | 507,50 TL |
+| `--demo` senaryosu raporda toplam ciro | 262,50 + 245,00 (1045,00 iptal) | 507,50 TL |
+| Cüzdanla 245,00 TL ödeme sonrası bakiye | 3000,00 − 245,00 | 2755,00 TL |
+| Kart ödemesi 1045,00 TL | kuruş olarak | 104500 |
 
 ## 5. Elle (manuel) test senaryosu
 
@@ -67,10 +71,11 @@ Testlerdeki hesaplar, sonuçları elle kontrol edebilmeniz için (program tutarl
 
 1. `1` → üç etkinlik listelenir.
 2. `4`, `F1`, `A-1-5` → "A-1-5 koltuğu tutuldu."; `2`, `F1` → haritada `T` görünür.
-3. `3`, `F1`, `A-1-5`, `4`, `2`, `E` → "Satış tamamlandı. Satış no: 1  Tutar: 245.00 TL".
+3. `3`, `F1`, `A-1-5`, `4`, `2`, `3`, `E` → "Satış tamamlandı. Satış no: 1  Tutar: 245.00 TL  Ödeme: Dijital cüzdan (CZ-00001)".
 4. `4`, `F1`, `A-1-5` → "Hata: A-1-5: satılmış koltuk tutulamaz."
-5. `6`, `1` → satış iptal edilir; `7` → satış "İPTAL", toplam ciro 0.00 TL.
-6. `0` → "Güle güle!"
+5. `6`, `1` → satış iptal edilir ve "Ödeme iade edildi" yazılır; `7` → satış "İPTAL", toplam ciro 0.00 TL.
+6. `8` → "Geri alındı: Satış iptali: satış 1" (satış yeniden geçerli); `10` → işlem geçmişi; `9` → "Yinelendi: Satış iptali: satış 1".
+7. `0` → "Güle güle!"
 
 ## 6. Yeni test eklemek
 
