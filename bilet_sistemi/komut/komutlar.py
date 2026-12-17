@@ -39,7 +39,8 @@ class Komut(ABC):
 # [Command kalıbı] Rol: ConcreteCommand
 # Bilet satın alma. Geri alınması satışı iptal eder, ödemeyi iade eder ve koltuğu
 # satıştan önceki durumuna döndürür (önceden tutulmuşsa yeniden tutulur);
-# yinelenmesi aynı bilgilerle yeni bir satış yapar (yeni satış numarası, yeni ödeme).
+# yinelenmesi aynı satışı aynı numarayla geri getirir ve ödemeyi yeniden alır.
+# Böylece bu satışa bağlı sonraki komutlar (ör. iptali) yinelemeden sonra da geçerli kalır.
 class SatinAlKomutu(Komut):
 
     def __init__(self, gise: BiletGisesi, etkinlik_kodu: str, koltuk_kodu: str,
@@ -65,8 +66,11 @@ class SatinAlKomutu(Komut):
     def calistir(self) -> None:
         koltuk = self._gise.koltuk_bul(self.etkinlik_kodu, self.koltuk_kodu)
         onceki_durum = koltuk.durum_adi
-        self.satis = self._gise.satin_al(self.etkinlik_kodu, self.koltuk_kodu,
-                                         self.tarife, self.ekstralar, self.odeme)
+        if self.satis is None:
+            self.satis = self._gise.satin_al(self.etkinlik_kodu, self.koltuk_kodu,
+                                             self.tarife, self.ekstralar, self.odeme)
+        else:  # yineleme: geri alınmış satışı aynı numarayla geri getir
+            self._gise.satis_geri_yukle(self.satis.no)
         self._onceden_tutuluydu = onceki_durum == "Tutuldu"
 
     def geri_al(self) -> None:

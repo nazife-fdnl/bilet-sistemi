@@ -16,7 +16,7 @@ Beklenen sonucun sonu (süre değişebilir):
 
 ```
 ----------------------------------------------------------------------
-Ran 130 tests in 0.030s
+Ran 131 tests in 0.030s
 
 OK
 ```
@@ -41,11 +41,11 @@ python3 -m unittest tests.test_gise.SatisTestleri.test_tiyatro_ogrenci   # tek b
 | `tests/test_fiyat.py` | Strategy | 8 | Dört tarife; stratejinin tür fiyatından sonra uygulanması; çalışma anında değiştirilmesi |
 | `tests/test_ekstra.py` | Decorator | 8 | Ekstraların fiyata ve açıklamaya eklenmesi; iç içe ve tekrarlı sarma; sarma sırasının etkisi; indirimin ekstralara uygulanmaması; 40 katmanlı sarmanın doğru ve hızlı hesaplanması |
 | `tests/test_odeme.py` | Adapter | 12 | TL'nin kuruşa çevrilmesi; kart limiti ve cüzdan bakiyesi reddinin `OdemeReddedildiHatasi`'na çevrilmesi; iki adımlı cüzdan akışının tek çağrıda tamamlanması; iade ve ikinci iadenin reddi; bütün yöntemlerin aynı arayüzle kullanılması; uyarlanan kütüphanelerin hedef arayüzü uygulamaması |
-| `tests/test_komut.py` | Command | 14 | Her komutun çalışması ve geri alınması; satın almayı geri almanın ödemeyi iade edip tutulmuş koltuğu geri tutması; iptali geri almanın aynı satışı geri getirmesi; işlem yöneticisinin geçmiş, geri al, yinele kuralları; başarısız komut ve başarısız geri almanın geçmişi bozmaması |
+| `tests/test_komut.py` | Command | 15 | Her komutun çalışması ve geri alınması; satın almayı geri almanın ödemeyi iade edip tutulmuş koltuğu geri tutması; iptali geri almanın aynı satışı geri getirmesi; işlem yöneticisinin geçmiş, geri al, yinele kuralları; satın alma ve iptal zincirinin geri alınıp yinelenmesi; başarısız komut ve başarısız geri almanın geçmişi bozmaması |
 | `tests/test_gise.py` | Uygulama (uçtan uca) | 36 | Örnek veri; satış, fiyat teklifi, tutma/bırakma, iptal, rapor; ödeme yöntemleri, reddedilen ödemede koltuğun satılmaması, satılmış koltuk için alınan ödemenin iadesi; satış tutarının sabit kalması; geçmiş etkinliğe satış engeli; hata türleri |
 | `tests/test_arayuz.py` | Arayüz | 20 | Menü akışları (ödeme seçimi dahil), onay, hata mesajları, geri al / yinele / işlem geçmişi menüleri, koltuk haritası, `--demo` ve `--kaliplar` senaryoları |
 | `tests/test_kalip_yapisi.py` | Kalıp yapısı | 7 | Arayüzlerin soyut `abc.ABC` olması, somut sınıfların doğru arayüzden türemesi, yedi kalıbın bütün rol yorumlarının kodda bulunması |
-| **Toplam** | | **130** | |
+| **Toplam** | | **131** | |
 
 ## 4. Örnek senaryolar ve beklenen değerler
 

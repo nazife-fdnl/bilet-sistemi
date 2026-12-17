@@ -1,11 +1,35 @@
-"""Salondaki tek bir koltuk."""
+"""Composite kalıbının bileşen arayüzü (SalonBileseni) ve yaprağı (Koltuk)."""
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from typing import List
 
 from bilet_sistemi.durum import BosDurum, KoltukDurumu
-from bilet_sistemi.salon.bilesen import SalonBileseni
+
+
+# [Composite kalıbı] Rol: Component
+# Salon, blok, sıra ve tek koltuk aynı arayüzü paylaşır.
+# Böylece "kaç boş koltuk var?" sorusu tek bir koltuğa da
+# bütün salona da aynı şekilde sorulabilir.
+class SalonBileseni(ABC):
+
+    @property
+    @abstractmethod
+    def ad(self) -> str:
+        """Bileşenin adı veya kodu."""
+
+    @abstractmethod
+    def kapasite(self) -> int:
+        """Bu bileşenin içindeki toplam koltuk sayısı."""
+
+    @abstractmethod
+    def bos_koltuk_sayisi(self) -> int:
+        """Bu bileşenin içindeki satışa açık koltuk sayısı."""
+
+    @abstractmethod
+    def koltuklar(self) -> List[Koltuk]:
+        """Bu bileşenin içindeki bütün koltuklar, düz bir liste olarak."""
 
 
 # [Composite kalıbı] Rol: Leaf

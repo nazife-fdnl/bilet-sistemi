@@ -26,7 +26,7 @@ listesinden **Command** ve **Adapter** kalıplarıyla genişletilmiştir. Bu dok
 İki kalıp da projede gerçek bir problemi çözer. Adapter olmasaydı satış kodu her sağlayıcının
 kütüphanesini tanımak, kuruş dönüşümünü ve hata çevirisini kendisi yapmak zorunda kalırdı;
 yeni bir sağlayıcı eklemek satış kodunu değiştirirdi. Command olmasaydı her işlemin tersi menü
-kodunda `if/elif` ile yazılır, işlem geçmişi tutulamazdı. İki kalıp birlikte de çalışır: satış
+kodunda `if/elif` ile yazılır, işlem geçmişi ancak dağınık ve zor tutulurdu. İki kalıp birlikte de çalışır: satış
 komutunu geri almak, ödemenin adaptör üzerinden iade edilmesini tetikler.
 **Singleton** seçilmedi, çünkü projede tek örneği zorunlu kılan bir kaynak yok ve küresel erişim
 test edilebilirliği düşürürdü. **Factory** seçilmedi, çünkü projede Factory Method zaten kullanılıyor.
@@ -38,5 +38,6 @@ test edilebilirliği düşürürdü. **Factory** seçilmedi, çünkü projede Fa
 | Adapter – Decorator | İkisi de nesneyi sarar. Decorator **aynı arayüzü korur** ve davranış ekler (projede bilete ekstra hizmet); Adapter **farklı bir arayüzü** beklenen arayüze **çevirir**. |
 | Adapter – Facade | Facade bir alt sisteme **yeni ve basit** bir arayüz yazar; Adapter **var olan** bir hedef arayüze uyar. |
 | Adapter – Proxy | Proxy sardığı nesneyle **aynı arayüzü** sunup erişimi denetler; arayüz dönüştürmez. |
+| Adapter – Bridge | Bridge soyutlama ile gerçekleştirmeyi **baştan ayrı tasarlar**; Adapter **sonradan**, birbirine uymayan hazır arayüzleri buluşturur. |
 | Command – Strategy | Strategy **aynı işin farklı algoritmasıdır** (indirim kuralları) ve geri alınmaz; Command **bir isteği** alıcısı ve parametreleriyle nesneye çevirir: istek saklanır, geçmişe yazılır, geri alınır. |
 | Command – Memento | Memento geri almak için nesnenin **durumunu kopyalar**; Command **işlemin tersini çalıştırır** (satışı geri almak = iptal ve iade). |

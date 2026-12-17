@@ -23,6 +23,7 @@ def sayi_mi(metin: str) -> bool:
     """Yalnızca 0-9 rakamlarından oluşuyorsa True (ör. '²' gibi karakterleri reddeder)."""
     return metin.isascii() and metin.isdigit()
 
+
 MENU = """
 ========= BİLET GİŞESİ =========
 1) Etkinlikleri listele
@@ -189,6 +190,8 @@ class KomutSatiriArayuzu:
             self._yaz("Henüz işlem yok.")
             return
         self._yaz("\nİşlem geçmişi (en son yapılan en altta):")
+        if not gecmis:
+            self._yaz("  (boş)")
         for i, komut in enumerate(gecmis, start=1):
             self._yaz(f"  {i}. {komut.aciklama}")
         if bekleyen:

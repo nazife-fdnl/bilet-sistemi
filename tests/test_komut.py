@@ -115,13 +115,27 @@ class IslemYoneticisiTestleri(unittest.TestCase):
         self.assertEqual(self.gise.koltuk_bul("F1", "A-1-5").durum_adi, "Tutuldu")
         self.assertEqual(len(self.yonetici.gecmis()), 1)
 
-    def test_satin_almanin_yinelenmesi_yeni_satis_yapar(self) -> None:
+    def test_satin_almanin_yinelenmesi_ayni_satisi_geri_getirir(self) -> None:
         komut = self.yonetici.calistir(SatinAlKomutu(self.gise, "K1", "A-1-1", odeme="kart"))
         self.yonetici.geri_al()
+        self.assertTrue(komut.satis.iptal_edildi)
         self.yonetici.yinele()
-        self.assertEqual(komut.satis.no, 2)
-        self.assertEqual(len(self.gise.satislar()), 1)
-        self.assertEqual(len(self.gise.satislar(iptaller_dahil=True)), 2)
+        self.assertEqual(komut.satis.no, 1)
+        self.assertFalse(komut.satis.iptal_edildi)
+        self.assertEqual(komut.satis.odeme.referans, "KP-000002")  # ödeme yeniden alındı
+        self.assertEqual(len(self.gise.satislar(iptaller_dahil=True)), 1)
+
+    def test_satin_al_iptal_zinciri_geri_alinip_yinelenebilir(self) -> None:
+        satin_al = self.yonetici.calistir(SatinAlKomutu(self.gise, "K1", "A-1-1"))
+        self.yonetici.calistir(SatisIptalKomutu(self.gise, satin_al.satis.no))
+        self.yonetici.geri_al()   # iptal geri alındı: satış geçerli
+        self.yonetici.geri_al()   # satın alma geri alındı: satış iptal
+        self.yonetici.yinele()    # satın alma yinelendi: aynı satış geçerli
+        self.yonetici.yinele()    # iptal yinelendi
+        self.assertEqual(self.yonetici.yinelenebilirler(), [])
+        self.assertTrue(satin_al.satis.iptal_edildi)
+        self.assertEqual(self.gise.koltuk_bul("K1", "A-1-1").durum_adi, "Boş")
+        self.assertEqual(len(self.gise.satislar(iptaller_dahil=True)), 1)
 
     def test_yeni_islem_yinelenebilirleri_siler(self) -> None:
         self.yonetici.calistir(KoltukTutKomutu(self.gise, "F1", "A-1-5"))

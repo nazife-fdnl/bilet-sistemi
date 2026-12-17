@@ -28,7 +28,7 @@ katmanını bilmez. `hatalar.py` ortak hataları, `para.py` Decimal yuvarlamayı
 | Kalıp | Grup | Çözdüğü problem | Rol → Sınıf → Dosya (`bilet_sistemi/` altında) |
 | --- | --- | --- | --- |
 | Factory Method | Yaratımsal | Etkinlik türüne göre farklı bilet üretmek | Product → `Bilet` → `etkinlik/bilet.py`<br>ConcreteProduct → `KonserBileti`, `TiyatroBileti`, `KonferansBileti` → `etkinlik/bilet.py`<br>Creator → `EtkinlikOlusturucu` → `etkinlik/olusturucu.py`<br>ConcreteCreator → `KonserOlusturucu`, `TiyatroOlusturucu`, `KonferansOlusturucu` → `etkinlik/olusturucu.py` |
-| Composite | Yapısal | Salon ağacını tek arayüzle sorgulamak | Component → `SalonBileseni` → `salon/bilesen.py`<br>Leaf → `Koltuk` → `salon/koltuk.py`<br>Composite → `KoltukGrubu` → `salon/koltuk_grubu.py` |
+| Composite | Yapısal | Salon ağacını tek arayüzle sorgulamak | Component → `SalonBileseni` → `salon/koltuk.py`<br>Leaf → `Koltuk` → `salon/koltuk.py`<br>Composite → `KoltukGrubu` → `salon/koltuk_grubu.py` |
 | Decorator | Yapısal | Bağımsız ekstraları bilete eklemek | Component → `Bilet` → `etkinlik/bilet.py`<br>ConcreteComponent → `KonserBileti`, `TiyatroBileti`, `KonferansBileti` → `etkinlik/bilet.py`<br>Decorator → `EkstraHizmet` → `ekstra/hizmet.py`<br>ConcreteDecorator → `VipGiris`, `IptalSigortasi`, `Otopark` → `ekstra/hizmet.py` |
 | Strategy | Davranışsal | Değiştirilebilir fiyat kuralları | Strategy → `FiyatStratejisi` → `fiyat/strateji.py`<br>ConcreteStrategy → `StandartFiyat`, `OgrenciIndirimi`, `ErkenKayitIndirimi`, `KurumsalIndirim` → `fiyat/strateji.py`<br>Context → `EtkinlikBileti` → `etkinlik/bilet.py` |
 | State | Davranışsal | Duruma bağlı koltuk işlemleri | State → `KoltukDurumu` → `durum/durumlar.py`<br>ConcreteState → `BosDurum`, `TutulduDurum`, `SatildiDurum` → `durum/durumlar.py`<br>Context → `Koltuk` → `salon/koltuk.py` |
@@ -354,7 +354,7 @@ komutunu kurup yöneticiye verir.
 
 | Komut | `calistir()` | `geri_al()` |
 | --- | --- | --- |
-| `SatinAlKomutu` | `gise.satin_al(...)` (ödeme alınır) | `gise.satis_iptal(no)` (ödeme iade edilir); koltuk önceden tutulmuşsa yeniden tutulur |
+| `SatinAlKomutu` | ilk kez: `gise.satin_al(...)` (ödeme alınır); yinelemede: `gise.satis_geri_yukle(no)` (aynı satış) | `gise.satis_iptal(no)` (ödeme iade edilir); koltuk önceden tutulmuşsa yeniden tutulur |
 | `KoltukTutKomutu` | `gise.koltuk_tut(...)` | `gise.koltuk_birak(...)` |
 | `KoltukBirakKomutu` | `gise.koltuk_birak(...)` | `gise.koltuk_tut(...)` |
 | `SatisIptalKomutu` | `gise.satis_iptal(no)` | `gise.satis_geri_yukle(no)`: aynı satış aynı numarayla geri gelir, ödeme yeniden alınır |
@@ -398,7 +398,8 @@ classDiagram
 
 Kurallar: başarısız olan komut geçmişe yazılmaz; geri alma başarısız olursa (ör. iptali geri
 almak için ödeme reddedildi) komut geçmişte kalır; yeni bir komut çalışınca yinelenebilirler
-silinir; satın almanın yinelenmesi yeni bir satış yapar (yeni numara, yeni ödeme).
+silinir; satın almanın yinelenmesi aynı satışı aynı numarayla geri getirir (ödeme yeniden
+alınır), böylece o satışa bağlı sonraki komutlar (ör. iptali) de yinelenebilir.
 
 **Alternatif.** Menüde son işlemin türünü ve parametrelerini saklayıp `if/elif` ile tersini
 çalıştırmak; ya da geri almak için gişenin bütün durumunu kopyalamak (Memento).
@@ -561,14 +562,15 @@ Ayrıntılı gerekçe ve karıştırılabilecek kalıplardan ayrım: [GENISLETME
 Değerlendirme sonrası yapılan iyileştirmeler (değişiklik kaydı değildir): satış tutarının
 satış anında sabitlenmesi, Decorator'da iç fiyatın bir kez hesaplanması, `satilabilir_mi`
 durumu, geçmiş etkinliğe satış engeli, Composite ağaç koruması; ajan yönerge dosyalarının
-kaldırılması ve State arayüzünün durum sınıflarıyla aynı dosyada toplanması.
+kaldırılması; küçük dosyaların birleştirilmesi (State arayüzü `durum/durumlar.py`'ye,
+`SalonBileseni` `salon/koltuk.py`'ye, `salon_olustur` `salon/koltuk_grubu.py`'ye taşındı).
 
 ## 8. Kalıp dışı sınıflar
 
 | Sınıf / dosya | Görevi |
 | --- | --- |
 | `EtkinlikBileti` | Somut biletlerin ortak verisi; aynı zamanda Strategy'nin Context'i. |
-| `salon/duzen.py` → `salon_olustur` | Salon ağacını tek çağrıyla kuran yardımcı fonksiyon. |
+| `salon/koltuk_grubu.py` → `salon_olustur` | Salon ağacını tek çağrıyla kuran yardımcı fonksiyon. |
 | `para.py` → `yuvarla` | Decimal tutarı iki basamağa yuvarlar. |
 | `uygulama/` → `Etkinlik`, `Satis`, `ornek_gise` | Kalıpları bir araya getiren veri sınıfları ve örnek veri. `BiletGisesi` aynı zamanda Adapter Client'ı ve Command Receiver'ıdır. |
 | `odeme/yontemler.py` → `OdemeKaydi`, `NakitOdeme` | Ödeme kaydı veri sınıfı; nakit ödeme (hedef arayüzü doğrudan uygular, adaptör değildir). |
@@ -589,10 +591,10 @@ Modül yolları `bilet_sistemi/` altındadır; her alt paket `__init__.py` için
 | `para` | `yuvarla` | `yuvarla(tutar: Decimal) -> Decimal` (2 basamak, ROUND_HALF_UP) |
 | `durum.durumlar` | `KoltukDurumu(ABC)` | `ad: str` (özellik), `musait_mi() -> bool`, `satilabilir_mi() -> bool`, `tut(koltuk)`, `sat(koltuk)`, `birak(koltuk)`, `iptal_et(koltuk)` |
 | `durum.durumlar` | `BosDurum`, `TutulduDurum`, `SatildiDurum` | `KoltukDurumu`'nu uygular; `ad`: `"Boş"`, `"Tutuldu"`, `"Satıldı"` |
-| `salon.bilesen` | `SalonBileseni(ABC)` | `ad: str` (özellik), `kapasite() -> int`, `bos_koltuk_sayisi() -> int`, `koltuklar() -> List[Koltuk]` |
+| `salon.koltuk` | `SalonBileseni(ABC)` | `ad: str` (özellik), `kapasite() -> int`, `bos_koltuk_sayisi() -> int`, `koltuklar() -> List[Koltuk]` |
 | `salon.koltuk` | `Koltuk(SalonBileseni)` | `Koltuk(kod: str, sira_no: int, kategori: str = "standart")`; alanlar `kod`, `sira_no`, `kategori`; `ad` = `kod`; `durum_adi: str` (özellik); `musait_mi()`, `satilabilir_mi()`, `tut()`, `sat()`, `birak()`, `iptal_et()`, `durumu_degistir(yeni_durum)` |
 | `salon.koltuk_grubu` | `KoltukGrubu(SalonBileseni)` | `KoltukGrubu(ad: str, tur: str)`; `ekle(bilesen)`, `cikar(bilesen)`, `cocuklar() -> List[SalonBileseni]` (kopya), `koltuk_bul(kod) -> Optional[Koltuk]` |
-| `salon.duzen` | `salon_olustur` | `salon_olustur(ad: str, bloklar: Dict[str, Tuple[int, int]], vip_bloklar: Iterable[str] = ()) -> KoltukGrubu` |
+| `salon.koltuk_grubu` | `salon_olustur` | `salon_olustur(ad: str, bloklar: Dict[str, Tuple[int, int]], vip_bloklar: Iterable[str] = ()) -> KoltukGrubu` |
 | `etkinlik.bilet` | `Bilet(ABC)` | `aciklama() -> str`, `fiyat() -> Decimal` |
 | `etkinlik.bilet` | `EtkinlikBileti(Bilet, ABC)` | `EtkinlikBileti(etkinlik_adi: str, koltuk: Koltuk, taban_fiyat: Decimal, fiyat_stratejisi: Optional[FiyatStratejisi] = None)`; alanlar `etkinlik_adi`, `koltuk`, `taban_fiyat`, `fiyat_stratejisi` (yazılabilir; `None` → `StandartFiyat()`); soyut `tur_fiyati() -> Decimal`; `fiyat() = yuvarla(fiyat_stratejisi.uygula(tur_fiyati()))` |
 | `etkinlik.bilet` | `KonserBileti`, `TiyatroBileti`, `KonferansBileti` | `EtkinlikBileti`'nden türer; sabitler: `KonserBileti.VIP_CARPANI = 2.0`, `TiyatroBileti.ON_SIRA_SINIRI = 3`, `TiyatroBileti.ON_SIRA_CARPANI = 1.25` |
@@ -605,7 +607,7 @@ Modül yolları `bilet_sistemi/` altındadır; her alt paket `__init__.py` için
 | `odeme.yontemler` | `OdemeKaydi` (dataclass) | `OdemeKaydi(yontem: str, tutar: Decimal, referans: str, iade_edildi: bool = False)` |
 | `odeme.yontemler` | `OdemeYontemi(ABC)` | `ad: str` (özellik), `odeme_al(tutar: Decimal, aciklama: str) -> OdemeKaydi`, `iade_et(kayit: OdemeKaydi)`; iade edilmiş kayıt yeniden iade edilemez (`GecersizIslemHatasi`) |
 | `odeme.yontemler` | `NakitOdeme`, `KartPosAdaptoru`, `DijitalCuzdanAdaptoru` | `NakitOdeme()` (ad `Nakit`, referans `NAKIT-0001`…); `KartPosAdaptoru(istemci: KartPosClient)` (ad `Kredi kartı`, referans = işlem no `KP-000001`…); `DijitalCuzdanAdaptoru(api: DijitalCuzdanApi)` (ad `Dijital cüzdan`, referans = jeton `CZ-00001`…) |
-| `odeme.harici` | `KartPosClient` | `KartPosClient(merchant_id: str, limit_minor: int = 2_000_000)`; `charge(amount_minor, currency, reference) -> dict` (`status`: `APPROVED`/`DECLINED`, `reason`: `LIMIT_EXCEEDED`, `INVALID_AMOUNT`, `UNSUPPORTED_CURRENCY`); `refund(transaction_id) -> dict` (`REFUNDED`/`ERROR`) |
+| `odeme.harici` | `KartPosClient` | `KartPosClient(merchant_id: str, limit_minor: int = 2_000_000)` (örnek gişede `120_000`); `charge(amount_minor, currency, reference) -> dict` (`status`: `APPROVED`/`DECLINED`, `reason`: `LIMIT_EXCEEDED`, `INVALID_AMOUNT`, `UNSUPPORTED_CURRENCY`); `refund(transaction_id) -> dict` (`REFUNDED`/`ERROR`) |
 | `odeme.harici` | `DijitalCuzdanApi`, `CuzdanHatasi` | `DijitalCuzdanApi(magaza_kodu: str, musteri_bakiyesi: str = "3000.00")`; `bakiye: str`; `islem_baslat(tutar_metin, aciklama) -> jeton`, `islem_onayla(jeton)`, `islem_geri_al(jeton)`; hatalar `CuzdanHatasi(kod)`: `YETERSIZ_BAKIYE`, `GECERSIZ_TUTAR`, `ISLEM_YOK`, … |
 | `komut.komutlar` | `Komut(ABC)` | `aciklama: str` (özellik), `calistir()`, `geri_al()` |
 | `komut.komutlar` | `SatinAlKomutu`, `KoltukTutKomutu`, `KoltukBirakKomutu`, `SatisIptalKomutu` | `SatinAlKomutu(gise, etkinlik_kodu, koltuk_kodu, tarife="standart", ekstralar=(), odeme="nakit")` (çalıştıktan sonra `satis` alanı); `KoltukTutKomutu(gise, etkinlik_kodu, koltuk_kodu)`; `KoltukBirakKomutu(gise, etkinlik_kodu, koltuk_kodu)`; `SatisIptalKomutu(gise, satis_no)` |

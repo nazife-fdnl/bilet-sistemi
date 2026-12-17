@@ -59,7 +59,7 @@ KALIPLAR = {
 ROL_YORUMLARI = {
     "State": (["durum/durumlar.py", "salon/koltuk.py"],
               ["State", "ConcreteState", "Context"]),
-    "Composite": (["salon/bilesen.py", "salon/koltuk.py", "salon/koltuk_grubu.py"],
+    "Composite": (["salon/koltuk.py", "salon/koltuk_grubu.py"],
                   ["Component", "Leaf", "Composite"]),
     "Factory Method": (["etkinlik/bilet.py", "etkinlik/olusturucu.py"],
                        ["Product", "ConcreteProduct", "Creator", "ConcreteCreator"]),

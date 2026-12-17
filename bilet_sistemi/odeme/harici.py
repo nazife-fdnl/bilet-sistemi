@@ -8,6 +8,9 @@ davranışları bellekte simüle edilir. Arayüzleri bilerek bizimkinden farklı
   sonucu sözlük (dict) olarak döndürür.
 - DijitalCuzdanApi: iki adımlı akış (başlat + onayla), tutarı metin olarak
   alır ("123.45"), hata durumunda kendi istisnasını fırlatır.
+
+Simülasyon sadedir: cüzdanda tek bir müşteri bakiyesi tutulur (gişede her ödeme
+aynı demo cüzdanından alınır).
 """
 
 from __future__ import annotations

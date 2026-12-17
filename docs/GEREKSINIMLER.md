@@ -170,7 +170,9 @@ yarımlar yukarı (ROUND_HALF_UP).
 - Ödeme alındıktan sonra koltuk satılamazsa (ör. zaten satılmış) ödeme aynı yöntemle **iade edilir**
   ve koltuğun durum hatası fırlatılır.
 - Kart sağlayıcısı (`KartPosClient`) tutarı kuruş alır: 1045.00 TL → 104500. İşlem üst sınırı
-  varsayılan 20.000 TL'dir (`limit_minor = 2_000_000`). Cüzdan (`DijitalCuzdanApi`) müşteri
+  varsayılan 20.000 TL'dir (`limit_minor = 2_000_000`); örnek gişede 1.200 TL'dir
+  (`limit_minor = 120_000`), bu yüzden ör. K1 B-1-1 + VIP giriş + otopark + sigorta (1347.50 TL)
+  kartla reddedilir. Cüzdan (`DijitalCuzdanApi`) müşteri
   bakiyesinden düşer; örnek gişede bakiye 3000.00 TL'dir; iade bakiyeyi geri yükler.
 - Bir ödeme kaydı yalnızca bir kez iade edilebilir: `{referans} numaralı ödeme zaten iade edilmiş.`
 
@@ -188,8 +190,11 @@ yarımlar yukarı (ROUND_HALF_UP).
   | Satış iptali | Aynı satış aynı numarayla geri gelir, ödeme yeniden alınır (K8). |
 
 - Geri alma başarısız olursa (ör. ödeme reddedildi) işlem geçmişte kalır.
-- **Yinele** en son geri alınan işlemi yeniden çalıştırır. Satın almanın yinelenmesi **yeni** bir
-  satış yapar (yeni numara, yeni ödeme). Yeni bir işlem yapılınca yinelenebilir işlemler silinir.
+- **Yinele** en son geri alınan işlemi yeniden çalıştırır. Satın almanın yinelenmesi **aynı satışı
+  aynı numarayla** geri getirir ve ödemeyi yeniden alır (`satis_geri_yukle`); böylece o satışa
+  bağlı sonraki işlemler (ör. iptali) de yinelenebilir. Yeni bir işlem yapılınca yinelenebilir
+  işlemler silinir.
+- İşlem geçmişi menüsünde yapılan işlem yoksa ama yinelenebilir işlem varsa başlığın altında `  (boş)` yazar.
 - Geçmiş boşken: `Geri alınacak işlem yok.`; yinelenecek işlem yokken: `Yinelenecek işlem yok.`
   (ikisi de `GecersizIslemHatasi`).
 - İşlem açıklamaları: `Satın alma: satış {no}, {etkinlik adı} {koltuk}, {tutar} TL ({ödeme yöntemi})`,
@@ -316,7 +321,7 @@ Cevaplar `senaryo_girdisi` ile soruyla birlikte ekrana yazılır (`Seçiminiz: 1
 7. Adapter: `KartPosClient.charge(50000, "TRY", ...)` ham sonucu (sözlük), ardından kart ve cüzdan
    adaptörleriyle `odeme_al(500.00)` ve `iade_et` (`KP-000001`, `CZ-00001`, iade edildi: True).
 8. Command: yeni bir `ornek_gise()` üzerinde F1 A-1-5 tutma ve kartla satın alma komutları;
-   `geri_al()` (koltuk yeniden `Tutuldu`, ödeme iade), `yinele()` (satış 2) ve geçmiş listesi.
+   `geri_al()` (koltuk yeniden `Tutuldu`, ödeme iade), `yinele()` (aynı satış 1 geri gelir) ve geçmiş listesi.
 
 ## 6. Kalıp gereksinimleri (ders kuralları)
 

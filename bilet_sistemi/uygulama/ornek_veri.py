@@ -55,7 +55,9 @@ def ornek_gise(bugun: Optional[date] = None) -> BiletGisesi:
     ]
     odeme_yontemleri = {
         "nakit": NakitOdeme(),
-        "kart": KartPosAdaptoru(KartPosClient("BILETSIS-001")),
+        # Kart işlem limiti 1.200 TL: en pahalı bilet paketleri (ör. VIP koltuk + VIP giriş
+        # + otopark + sigorta = 1347.50 TL) kartla reddedilir; ret yolu menüden denenebilir.
+        "kart": KartPosAdaptoru(KartPosClient("BILETSIS-001", limit_minor=120_000)),
         "cuzdan": DijitalCuzdanAdaptoru(DijitalCuzdanApi("BILETSIS", musteri_bakiyesi="3000.00")),
     }
     return BiletGisesi(etkinlikler, bugun=bugun, odeme_yontemleri=odeme_yontemleri)
