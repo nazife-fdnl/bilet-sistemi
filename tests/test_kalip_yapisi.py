@@ -39,7 +39,16 @@ from bilet_sistemi.komut import (
     SatisIptalKomutu,
 )
 from bilet_sistemi.odeme import DijitalCuzdanAdaptoru, KartPosAdaptoru, OdemeYontemi
-from bilet_sistemi.salon import Koltuk, KoltukGrubu, SalonBileseni
+from bilet_sistemi.salon import (
+    BosKoltukIteratoru,
+    Koltuk,
+    KoltukGrubu,
+    KoltukIteratoru,
+    KoltukKoleksiyonu,
+    SahneyeYakinIteratoru,
+    SalonBileseni,
+    SiraSiraIteratoru,
+)
 
 PAKET = Path(__file__).resolve().parent.parent / "bilet_sistemi"
 
@@ -53,6 +62,8 @@ KALIPLAR = {
     "Decorator": (EkstraHizmet, [VipGiris, IptalSigortasi, Otopark]),
     "Adapter": (OdemeYontemi, [KartPosAdaptoru, DijitalCuzdanAdaptoru]),
     "Command": (Komut, [SatinAlKomutu, KoltukTutKomutu, KoltukBirakKomutu, SatisIptalKomutu]),
+    "Iterator": (KoltukIteratoru, [SiraSiraIteratoru, BosKoltukIteratoru, SahneyeYakinIteratoru]),
+    "Iterator (Aggregate)": (KoltukKoleksiyonu, [KoltukGrubu]),
 }
 
 # Kalıp → (rol yorumlarının bulunması gereken dosyalar, beklenen roller)
@@ -71,6 +82,8 @@ ROL_YORUMLARI = {
                 ["Target", "Adapter", "Adaptee", "Client"]),
     "Command": (["komut/komutlar.py", "uygulama/gise.py", "arayuz/cli.py"],
                 ["Command", "ConcreteCommand", "Invoker", "Receiver", "Client"]),
+    "Iterator": (["salon/gezinti.py", "salon/koltuk_grubu.py"],
+                 ["Iterator", "ConcreteIterator", "Aggregate", "ConcreteAggregate"]),
 }
 
 

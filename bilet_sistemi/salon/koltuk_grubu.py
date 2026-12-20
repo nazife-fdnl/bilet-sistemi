@@ -5,6 +5,13 @@ from __future__ import annotations
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from bilet_sistemi.hatalar import GecersizIslemHatasi
+from bilet_sistemi.salon.gezinti import (
+    BosKoltukIteratoru,
+    KoltukIteratoru,
+    KoltukKoleksiyonu,
+    SahneyeYakinIteratoru,
+    SiraSiraIteratoru,
+)
 from bilet_sistemi.salon.koltuk import Koltuk, SalonBileseni
 
 
@@ -13,7 +20,11 @@ from bilet_sistemi.salon.koltuk import Koltuk, SalonBileseni
 # Salon → blok → sıra → koltuk ağacındaki salon, blok ve sıra bu sınıftır;
 # aralarındaki fark yalnızca 'tur' alanıdır.
 # Hesaplamaları kendisi yapmaz, çocuklarına sorup sonuçları toplar.
-class KoltukGrubu(SalonBileseni):
+#
+# [Iterator kalıbı] Rol: ConcreteAggregate
+# Kendi alt ağacını gezecek iterator'ı olustur_iterator() ile üretir;
+# koltukları gezen kod ağacın iç yapısını (_cocuklar) görmez.
+class KoltukGrubu(SalonBileseni, KoltukKoleksiyonu):
 
     def __init__(self, ad: str, tur: str) -> None:
         self._ad = ad
@@ -57,11 +68,28 @@ class KoltukGrubu(SalonBileseni):
         return sonuc
 
     def koltuk_bul(self, kod: str) -> Optional[Koltuk]:
-        """Kodu verilen koltuğu bu grubun içinde arar; yoksa None döner."""
-        for koltuk in self.koltuklar():
+        """Kodu verilen koltuğu bu grubun içinde arar; yoksa None döner.
+
+        Iterator koltukları tek tek verdiği için aranan bulununca gezinme durur.
+        """
+        for koltuk in self:
             if koltuk.kod == kod:
                 return koltuk
         return None
+
+    # --- Iterator (ConcreteAggregate) metodu ---
+
+    def olustur_iterator(self, sira: str = "sira") -> KoltukIteratoru:
+        """Gezinme sırasına göre iterator üretir (anahtarlar: GEZINME_SIRALARI)."""
+        if sira == "sira":
+            return SiraSiraIteratoru(self)
+        if sira == "sahne":
+            return SahneyeYakinIteratoru(self)
+        if sira == "bos":
+            return BosKoltukIteratoru(SiraSiraIteratoru(self))
+        if sira == "bos_sahne":
+            return BosKoltukIteratoru(SahneyeYakinIteratoru(self))
+        raise GecersizIslemHatasi(f"'{sira}' diye bir gezinme sırası yok.")
 
     def __repr__(self) -> str:
         return f"{self.tur}({self.ad}, {self.bos_koltuk_sayisi()}/{self.kapasite()} boş)"
