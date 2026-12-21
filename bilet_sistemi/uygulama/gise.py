@@ -102,6 +102,31 @@ class BiletGisesi:
             raise BulunamadiHatasi(f"{etkinlik.ad} salonunda '{koltuk_kodu}' kodlu koltuk yok.")
         return koltuk
 
+    def yan_yana_bos_bul(self, etkinlik_kodu: str, adet: int) -> List[Koltuk]:
+        """Aynı sırada yan yana 'adet' kadar boş koltuk bulur; sahneye en yakın olanı döner.
+
+        Salon, boş koltukları sahneye en yakından başlayarak veren iterator ile
+        gezilir; aynı sırada numarası ardışık gelen koltuklar bir grup sayılır.
+        """
+        etkinlik = self.etkinlik_bul(etkinlik_kodu)
+        if adet < 1:
+            raise GecersizIslemHatasi("Koltuk sayısı en az 1 olmalı.")
+        grup: List[Koltuk] = []
+        for koltuk in etkinlik.salon.olustur_iterator("bos_sahne"):
+            if grup and not self._yan_yana_mi(grup[-1], koltuk):
+                grup = []
+            grup.append(koltuk)
+            if len(grup) == adet:
+                return grup
+        raise BulunamadiHatasi(f"{etkinlik.ad}: yan yana {adet} boş koltuk yok.")
+
+    @staticmethod
+    def _yan_yana_mi(onceki: Koltuk, koltuk: Koltuk) -> bool:
+        """Koltuk kodları 'Blok-Sıra-Numara' biçimindedir; aynı sıra ve ardışık numara mı?"""
+        onceki_sira, onceki_no = onceki.kod.rsplit("-", 1)
+        sira, numara = koltuk.kod.rsplit("-", 1)
+        return sira == onceki_sira and int(numara) == int(onceki_no) + 1
+
     def satislar(self, iptaller_dahil: bool = False) -> List[Satis]:
         if iptaller_dahil:
             return list(self._satislar)

@@ -240,5 +240,43 @@ class HataTestleri(unittest.TestCase):
             self.gise.koltuk_birak("K1", "A-1-1")
 
 
+class YanYanaBosKoltukTestleri(unittest.TestCase):
+
+    def setUp(self) -> None:
+        self.gise = ornek_gise(BUGUN)
+
+    def kodlar(self, adet: int, etkinlik: str = "K1"):
+        return [k.kod for k in self.gise.yan_yana_bos_bul(etkinlik, adet)]
+
+    def test_bos_salonda_on_siranin_basini_verir(self) -> None:
+        self.assertEqual(self.kodlar(3), ["A-1-1", "A-1-2", "A-1-3"])
+
+    def test_dolu_koltuk_grubu_boler(self) -> None:
+        self.gise.satin_al("K1", "A-1-3")
+        self.assertEqual(self.kodlar(3), ["A-1-4", "A-1-5", "A-1-6"])
+
+    def test_tutulan_koltuk_da_dolu_sayilir(self) -> None:
+        self.gise.koltuk_tut("K1", "A-1-2")
+        self.assertEqual(self.kodlar(2), ["A-1-3", "A-1-4"])
+
+    def test_grup_sira_sonunu_asmaz(self) -> None:
+        sira_uzunlugu = len(self.gise.etkinlik_bul("K1").salon.cocuklar()[0].cocuklar()[0].koltuklar())
+        with self.assertRaises(BulunamadiHatasi):
+            self.gise.yan_yana_bos_bul("K1", sira_uzunlugu + 1)
+
+    def test_on_sirada_yer_yoksa_arka_siraya_veya_baska_bloga_gecer(self) -> None:
+        salon = self.gise.etkinlik_bul("K1").salon
+        for koltuk in salon.olustur_iterator("sahne"):
+            if koltuk.sira_no == 1 and koltuk.kod.startswith("A-"):
+                koltuk.sat()
+        sonuc = self.kodlar(2)
+        self.assertNotEqual(sonuc[0][:4], "A-1-")
+        self.assertEqual(sonuc[0].rsplit("-", 1)[0], sonuc[1].rsplit("-", 1)[0])
+
+    def test_gecersiz_adet_hata_verir(self) -> None:
+        with self.assertRaises(GecersizIslemHatasi):
+            self.gise.yan_yana_bos_bul("K1", 0)
+
+
 if __name__ == "__main__":
     unittest.main()

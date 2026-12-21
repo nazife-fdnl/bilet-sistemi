@@ -39,6 +39,7 @@ from bilet_sistemi.komut import (
     SatisIptalKomutu,
 )
 from bilet_sistemi.odeme import DijitalCuzdanAdaptoru, KartPosAdaptoru, OdemeYontemi
+from bilet_sistemi.rapor import CsvRaporu, MarkdownRaporu, MetinRaporu, SatisRaporu
 from bilet_sistemi.salon import (
     BosKoltukIteratoru,
     Koltuk,
@@ -64,6 +65,7 @@ KALIPLAR = {
     "Command": (Komut, [SatinAlKomutu, KoltukTutKomutu, KoltukBirakKomutu, SatisIptalKomutu]),
     "Iterator": (KoltukIteratoru, [SiraSiraIteratoru, BosKoltukIteratoru, SahneyeYakinIteratoru]),
     "Iterator (Aggregate)": (KoltukKoleksiyonu, [KoltukGrubu]),
+    "Template Method": (SatisRaporu, [MetinRaporu, CsvRaporu, MarkdownRaporu]),
 }
 
 # Kalıp → (rol yorumlarının bulunması gereken dosyalar, beklenen roller)
@@ -84,6 +86,7 @@ ROL_YORUMLARI = {
                 ["Command", "ConcreteCommand", "Invoker", "Receiver", "Client"]),
     "Iterator": (["salon/gezinti.py", "salon/koltuk_grubu.py"],
                  ["Iterator", "ConcreteIterator", "Aggregate", "ConcreteAggregate"]),
+    "Template Method": (["rapor/raporlar.py"], ["AbstractClass", "ConcreteClass"]),
 }
 
 
@@ -122,6 +125,13 @@ class KalipYapisiTestleri(unittest.TestCase):
         for sinif in (KonserOlusturucu, TiyatroOlusturucu, KonferansOlusturucu):
             with self.subTest(sinif=sinif.__name__):
                 self.assertIn("bilet_olustur", sinif.__dict__)
+
+    def test_sablon_metot_alt_siniflarda_yeniden_yazilmaz(self) -> None:
+        self.assertIn("olustur", SatisRaporu.__dict__)
+        for sinif in (MetinRaporu, CsvRaporu, MarkdownRaporu):
+            with self.subTest(sinif=sinif.__name__):
+                self.assertNotIn("olustur", sinif.__dict__)
+                self.assertIn("satis_satiri", sinif.__dict__)
 
     def test_rol_yorumlari_kodda_bulunur(self) -> None:
         for kalip, (dosyalar, roller) in ROL_YORUMLARI.items():
