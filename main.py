@@ -3,7 +3,7 @@
 Kullanım:
     python3 main.py             Menülü uygulamayı başlatır (klavyeden kullanılır).
     python3 main.py --demo      Menüyü hazır bir kullanıcı senaryosuyla çalıştırır.
-    python3 main.py --kaliplar  Yedi tasarım kalıbını tek tek gösteren turu çalıştırır.
+    python3 main.py --kaliplar  Dokuz tasarım kalıbını tek tek gösteren turu çalıştırır.
 """
 
 import argparse

@@ -1,8 +1,10 @@
 """Arayüz testleri: menü, koltuk haritası ve hazır senaryolar."""
 
+import tempfile
 import unittest
 from datetime import date
-from typing import List
+from pathlib import Path
+from typing import List, Optional
 
 from bilet_sistemi.arayuz import (
     KomutSatiriArayuzu,
@@ -17,11 +19,12 @@ from bilet_sistemi.uygulama import ornek_gise
 BUGUN = date(2026, 11, 24)
 
 
-def calistir(adimlar: List[str]):
+def calistir(adimlar: List[str], rapor_klasoru: Optional[Path] = None):
     """Arayüzü verilen cevaplarla çalıştırır; (gişe, tüm çıktı) döndürür."""
     satirlar: List[str] = []
     gise = ornek_gise(BUGUN)
-    KomutSatiriArayuzu(gise, senaryo_girdisi(adimlar, satirlar.append), satirlar.append).calistir()
+    KomutSatiriArayuzu(gise, senaryo_girdisi(adimlar, satirlar.append), satirlar.append,
+                       rapor_klasoru=rapor_klasoru).calistir()
     return gise, "\n".join(satirlar)
 
 
@@ -140,6 +143,47 @@ class MenuTestleri(unittest.TestCase):
         self.assertIn("Hata: Satış numarası bir sayı olmalı.", cikti)
 
 
+class YanYanaVeDisaAktarmaMenuTestleri(unittest.TestCase):
+
+    def test_yan_yana_bulunan_koltuklar_tutulur_ve_geri_alinabilir(self) -> None:
+        gise, cikti = calistir(["11", "K1", "2", "E", "8", "0"])
+        self.assertIn("Sahneye en yakın yan yana 2 boş koltuk: A-1-1, A-1-2", cikti)
+        self.assertIn("2 koltuk tutuldu.", cikti)
+        self.assertIn("Geri alındı: Koltuk tutma: K1 A-1-2", cikti)
+        self.assertEqual(gise.koltuk_bul("K1", "A-1-1").durum_adi, "Tutuldu")
+        self.assertEqual(gise.koltuk_bul("K1", "A-1-2").durum_adi, "Boş")
+
+    def test_yan_yana_onaylanmazsa_koltuk_tutulmaz(self) -> None:
+        gise, _ = calistir(["11", "K1", "2", "H", "0"])
+        self.assertEqual(gise.koltuk_bul("K1", "A-1-1").durum_adi, "Boş")
+
+    def test_yan_yana_gecersiz_ve_bulunamayan_sayi(self) -> None:
+        _, cikti = calistir(["11", "K1", "iki", "11", "K1", "99", "0"])
+        self.assertIn("Hata: Kişi sayısı bir sayı olmalı.", cikti)
+        self.assertIn("Hata: Rock Gecesi: yan yana 99 boş koltuk yok.", cikti)
+
+    def test_rapor_csv_olarak_dosyaya_aktarilir(self) -> None:
+        with tempfile.TemporaryDirectory() as klasor:
+            _, cikti = calistir(["3", "K1", "A-1-1", "1", "", "1", "E", "12", "2", "", "0"], Path(klasor))
+            dosya = Path(klasor) / "satis_raporu.csv"
+            self.assertTrue(dosya.exists())
+            icerik = dosya.read_text(encoding="utf-8-sig")
+        self.assertIn("Rapor kaydedildi: satis_raporu.csv (3 satır)", cikti)
+        self.assertIn("1,K1,Rock Gecesi,A-1-1", icerik)
+
+    def test_dosya_adi_klasor_iceremez(self) -> None:
+        with tempfile.TemporaryDirectory() as klasor:
+            _, cikti = calistir(["12", "1", "../disari.txt", "0"], Path(klasor))
+            self.assertEqual(list(Path(klasor).iterdir()), [])
+        self.assertIn("Hata: Dosya adı klasör içermemeli", cikti)
+
+    def test_ekrandaki_rapor_metin_sablonunu_kullanir(self) -> None:
+        with tempfile.TemporaryDirectory() as klasor:
+            _, cikti = calistir(["7", "12", "1", "r.txt", "0"], Path(klasor))
+            dosya = (Path(klasor) / "r.txt").read_text(encoding="utf-8")
+        self.assertIn(dosya.rstrip(), cikti)
+
+
 class DemoTestleri(unittest.TestCase):
 
     def test_kullanici_demosu_hatasiz_tamamlanir(self) -> None:
@@ -151,6 +195,9 @@ class DemoTestleri(unittest.TestCase):
         self.assertIn("Toplam ciro: 507.50 TL", cikti)
         self.assertIn("Geri alındı: Satış iptali: satış 1", cikti)
         self.assertIn("Yinelendi: Satış iptali: satış 1", cikti)
+        self.assertIn("Sahneye en yakın yan yana 3 boş koltuk: A-1-1, A-1-2, A-1-3", cikti)
+        self.assertIn("3 koltuk tutuldu.", cikti)
+        self.assertIn("Rapor kaydedildi: satis_raporu.md", cikti)
         self.assertTrue(cikti.rstrip().endswith("Güle güle!"))
 
     def test_kalip_turu_hatasiz_tamamlanir(self) -> None:
@@ -163,6 +210,12 @@ class DemoTestleri(unittest.TestCase):
         self.assertIn("=== 8. Geri al / yinele (Command) ===", cikti)
         self.assertIn("geri alındı; koltuk: Tutuldu, ödeme iade: True", cikti)
         self.assertIn("Salon(Kültür Merkezi, 49/52 boş)", cikti)
+        self.assertIn("=== 9. Salonu farklı sıralarla gezmek (Iterator) ===", cikti)
+        self.assertIn("olustur_iterator('sahne'): A-1-1, A-1-2, A-1-3, A-1-4, A-1-5, A-1-6, A-1-7, A-1-8, "
+                      "B-1-1, B-1-2", cikti)
+        self.assertIn("yan_yana_bos_bul('F1', 3) -> A-1-6, A-1-7, A-1-8", cikti)
+        self.assertIn("=== 10. Satış raporunu dışa aktarmak (Template Method) ===", cikti)
+        self.assertIn("**Toplam:** 2 bilet", cikti)
 
 
 if __name__ == "__main__":

@@ -2,9 +2,11 @@
 
 import csv
 import io
+import tempfile
 import unittest
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 from bilet_sistemi.rapor import RAPOR_BICIMLERI, CsvRaporu, MarkdownRaporu, MetinRaporu, SatisRaporu
 from bilet_sistemi.uygulama import ornek_gise
@@ -51,7 +53,7 @@ class RaporTestleri(unittest.TestCase):
 
     def test_toplam_her_bicimde_ayni_hesaplanir(self) -> None:
         ciro = str(self.gise.toplam_ciro())
-        for anahtar, sinif in RAPOR_BICIMLERI.items():
+        for anahtar, (_, sinif) in RAPOR_BICIMLERI.items():
             with self.subTest(bicim=anahtar):
                 self.assertIn(ciro, sinif().olustur(self.gise).strip().splitlines()[-1])
 
@@ -87,8 +89,16 @@ class RaporTestleri(unittest.TestCase):
         self.assertEqual(cagrilar, ["baslik", "satir", "satir", "satir", "ozet", "toplam"])
 
     def test_uzantilar(self) -> None:
-        self.assertEqual({k: s().uzanti for k, s in RAPOR_BICIMLERI.items()},
+        self.assertEqual({k: s().uzanti for k, (_, s) in RAPOR_BICIMLERI.items()},
                          {"metin": "txt", "csv": "csv", "markdown": "md"})
+
+    def test_dosyaya_yaz_kodlamayi_kanca_ile_secer(self) -> None:
+        with tempfile.TemporaryDirectory() as klasor:
+            csv_yolu = CsvRaporu().dosyaya_yaz(self.gise, Path(klasor) / "r.csv")
+            md_yolu = MarkdownRaporu().dosyaya_yaz(self.gise, Path(klasor) / "r.md")
+            self.assertTrue(csv_yolu.read_bytes().startswith(b"\xef\xbb\xbf"))
+            self.assertFalse(md_yolu.read_bytes().startswith(b"\xef\xbb\xbf"))
+            self.assertEqual(md_yolu.read_text(encoding="utf-8"), MarkdownRaporu().olustur(self.gise))
 
 
 if __name__ == "__main__":

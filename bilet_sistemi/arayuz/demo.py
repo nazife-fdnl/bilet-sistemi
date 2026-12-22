@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import tempfile
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from typing import Optional
 
 from bilet_sistemi.arayuz.cli import KomutSatiriArayuzu, Cikti, senaryo_girdisi
@@ -13,6 +15,7 @@ from bilet_sistemi.fiyat import ErkenKayitIndirimi, KurumsalIndirim, OgrenciIndi
 from bilet_sistemi.hatalar import GecersizIslemHatasi
 from bilet_sistemi.komut import IslemYoneticisi, KoltukTutKomutu, SatinAlKomutu
 from bilet_sistemi.odeme import DijitalCuzdanAdaptoru, DijitalCuzdanApi, KartPosAdaptoru, KartPosClient
+from bilet_sistemi.rapor import CsvRaporu, MarkdownRaporu
 from bilet_sistemi.salon import salon_olustur
 from bilet_sistemi.uygulama import ornek_gise
 
@@ -30,20 +33,28 @@ KULLANICI_SENARYOSU = [
     "8",                                     # son işlemi (iptali) geri al: satış 1 yeniden geçerli
     "10",                                    # işlem geçmişi
     "9",                                     # yinele: satış 1 yeniden iptal edilir
-    "2", "K1",                               # iptal sonrası harita
+    "11", "K1", "3", "E",                    # 3 kişilik yan yana boş koltuk bul ve tut
+    "12", "3", "",                           # raporu Markdown olarak dosyaya aktar
+    "2", "K1",                               # son durumda harita (iptal edilen ve tutulan koltuklar)
     "0",
 ]
 
 
 def kullanici_demosu(cikti: Cikti = print, bugun: Optional[date] = None) -> None:
-    """Menü arayüzünü hazır cevaplarla çalıştırır."""
+    """Menü arayüzünü hazır cevaplarla çalıştırır.
+
+    Dışa aktarılan rapor, kullanıcının klasörünü kirletmemek için geçici
+    bir klasöre yazılır ve demo bitince silinir.
+    """
     gise = ornek_gise(bugun)
-    arayuz = KomutSatiriArayuzu(gise, senaryo_girdisi(KULLANICI_SENARYOSU, cikti), cikti)
-    arayuz.calistir()
+    with tempfile.TemporaryDirectory() as klasor:
+        arayuz = KomutSatiriArayuzu(gise, senaryo_girdisi(KULLANICI_SENARYOSU, cikti), cikti,
+                                    rapor_klasoru=Path(klasor))
+        arayuz.calistir()
 
 
 def kalip_turu(cikti: Cikti = print) -> None:
-    """Yedi kalıbı tek tek, doğrudan sınıflarıyla gösterir."""
+    """Dokuz kalıbı tek tek, doğrudan sınıflarıyla gösterir."""
 
     def baslik(metin: str) -> None:
         cikti("")
@@ -118,3 +129,19 @@ def kalip_turu(cikti: Cikti = print) -> None:
     cikti("  Geçmiş:")
     for komut in yonetici.gecmis():
         cikti(f"    - {komut.aciklama}")
+
+    baslik("9. Salonu farklı sıralarla gezmek (Iterator)")
+    for sira in ("sira", "sahne", "bos_sahne"):
+        iterator = salon.olustur_iterator(sira)
+        ilk_on = [next(iterator).kod for _ in range(10)]
+        cikti(f"  olustur_iterator('{sira}'): {', '.join(ilk_on)} ...")
+    cikti(f"  koltuk_bul('B-2-6') iterator ile -> {salon.koltuk_bul('B-2-6')}")
+    gise.satin_al("F1", "A-1-2")
+    cikti(f"  yan_yana_bos_bul('F1', 3) -> {', '.join(k.kod for k in gise.yan_yana_bos_bul('F1', 3))}")
+
+    baslik("10. Satış raporunu dışa aktarmak (Template Method)")
+    cikti("  Aynı şablon (başlık -> satırlar -> özet -> toplam), iki farklı biçim:")
+    for rapor in (CsvRaporu(), MarkdownRaporu()):
+        cikti(f"  --- {type(rapor).__name__} (.{rapor.uzanti}) ---")
+        for satir in rapor.olustur(gise).splitlines():
+            cikti(f"    {satir}".rstrip())

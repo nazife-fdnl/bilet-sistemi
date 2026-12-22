@@ -12,7 +12,8 @@ import csv
 import io
 from abc import ABC, abstractmethod
 from decimal import Decimal
-from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Type
+from pathlib import Path
+from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple, Type
 
 from bilet_sistemi.para import yuvarla
 
@@ -56,6 +57,12 @@ class SatisRaporu(ABC):
         satirlar.extend(self.toplam_satirlari(len(gecerli), ciro))
         return "\n".join(satirlar) + "\n"
 
+    @final
+    def dosyaya_yaz(self, gise: BiletGisesi, yol: Path) -> Path:
+        """Raporu oluşturup dosyaya yazar; yazılan dosyanın yolunu döndürür."""
+        yol.write_text(self.olustur(gise), encoding=self.dosya_kodlamasi())
+        return yol
+
     # --- Soyut adımlar: her biçim yazmak zorunda ---
 
     @abstractmethod
@@ -83,6 +90,10 @@ class SatisRaporu(ABC):
     def bos_rapor_satiri(self) -> Optional[str]:
         """Hiç satış yoksa yazılacak satır. Varsayılan: hiçbir şey."""
         return None
+
+    def dosya_kodlamasi(self) -> str:
+        """Dosyaya yazarken kullanılacak karakter kodlaması. Varsayılan: UTF-8."""
+        return "utf-8"
 
 
 def _odeme_adi(satis: Satis) -> str:
@@ -148,6 +159,10 @@ class CsvRaporu(SatisRaporu):
     def toplam_satirlari(self, bilet_sayisi: int, ciro: Decimal) -> List[str]:
         return [self._csv_satiri(["TOPLAM", "", "", bilet_sayisi, "", "", ciro, "", ""])]
 
+    def dosya_kodlamasi(self) -> str:
+        # BOM'lu UTF-8: Excel Türkçe karakterleri (ş, ğ, İ) ancak böyle doğru gösterir.
+        return "utf-8-sig"
+
 
 # [Template Method kalıbı] Rol: ConcreteClass
 # Paylaşmak için Markdown tablosu. satis_dahil_mi kancasını değiştirir:
@@ -175,9 +190,9 @@ class MarkdownRaporu(SatisRaporu):
         return ["", f"**Toplam:** {bilet_sayisi} bilet, {ciro} TL"]
 
 
-# Menüde gösterilen biçimler (anahtar → sınıf).
-RAPOR_BICIMLERI: Dict[str, Type[SatisRaporu]] = {
-    "metin": MetinRaporu,
-    "csv": CsvRaporu,
-    "markdown": MarkdownRaporu,
+# Menüde gösterilen biçimler (anahtar → (görünen ad, sınıf)).
+RAPOR_BICIMLERI: Dict[str, Tuple[str, Type[SatisRaporu]]] = {
+    "metin": ("Düz metin (.txt)", MetinRaporu),
+    "csv": ("CSV - Excel (.csv)", CsvRaporu),
+    "markdown": ("Markdown, iptaller hariç (.md)", MarkdownRaporu),
 }

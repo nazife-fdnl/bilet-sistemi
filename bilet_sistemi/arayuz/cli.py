@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Callable, Iterable, Iterator, List
+from pathlib import Path
+from typing import Callable, Iterable, Iterator, List, Optional
 
 from bilet_sistemi.arayuz.gorunum import koltuk_haritasi
 from bilet_sistemi.hatalar import BiletSistemiHatasi, GecersizIslemHatasi, GecersizSecimHatasi
@@ -13,6 +14,7 @@ from bilet_sistemi.komut import (
     SatinAlKomutu,
     SatisIptalKomutu,
 )
+from bilet_sistemi.rapor import RAPOR_BICIMLERI, MetinRaporu
 from bilet_sistemi.uygulama import EKSTRALAR, TARIFELER, BiletGisesi
 
 Girdi = Callable[[str], str]
@@ -36,6 +38,8 @@ MENU = """
 8) Son işlemi geri al
 9) Yinele
 10) İşlem geçmişi
+11) Yan yana boş koltuk bul
+12) Raporu dosyaya aktar
 0) Çıkış
 ================================"""
 
@@ -51,11 +55,13 @@ class KomutSatiriArayuzu:
     modunda klavye yerine hazır bir senaryo kullanılabilir.
     """
 
-    def __init__(self, gise: BiletGisesi, girdi: Girdi = input, cikti: Cikti = print) -> None:
+    def __init__(self, gise: BiletGisesi, girdi: Girdi = input, cikti: Cikti = print,
+                 rapor_klasoru: Optional[Path] = None) -> None:
         self.gise = gise
         self.islemler = IslemYoneticisi()
         self._girdi = girdi
         self._yaz = cikti
+        self.rapor_klasoru = rapor_klasoru if rapor_klasoru is not None else Path.cwd()
 
     # --- Ana döngü ---
 
@@ -72,6 +78,8 @@ class KomutSatiriArayuzu:
             "8": self.geri_al,
             "9": self.yinele,
             "10": self.islem_gecmisi,
+            "11": self.yan_yana_bul,
+            "12": self.rapor_disa_aktar,
         }
         while True:
             self._yaz(MENU)
@@ -83,7 +91,7 @@ class KomutSatiriArayuzu:
                 break
             islem = islemler.get(secim)
             if islem is None:
-                self._yaz("Geçersiz seçim, 0-10 arası bir sayı girin.")
+                self._yaz("Geçersiz seçim, 0-12 arası bir sayı girin.")
                 continue
             try:
                 islem()
@@ -160,20 +168,37 @@ class KomutSatiriArayuzu:
             self._yaz(f"Ödeme iade edildi: {satis.odeme.yontem} ({satis.odeme.referans}), {satis.tutar} TL")
 
     def rapor(self) -> None:
-        satislar = self.gise.satislar(iptaller_dahil=True)
-        if not satislar:
-            self._yaz("Henüz satış yok.")
-        else:
-            self._yaz("\nNo  Etkinlik                  Koltuk  Tarife        Tutar      Ödeme            Durum")
-            for s in satislar:
-                durum = "İPTAL" if s.iptal_edildi else "Geçerli"
-                odeme = s.odeme.yontem if s.odeme else "-"
-                self._yaz(f"{s.no:<3} {s.etkinlik.ad[:24]:<25} {s.koltuk.kod:<7} {s.tarife:<12} "
-                          f"{str(s.tutar):>9} TL  {odeme:<15}  {durum}")
-        self._yaz("\nEtkinlik bazında:")
-        for etkinlik, adet, ciro in self.gise.etkinlik_ozeti():
-            self._yaz(f"  {etkinlik.kod} {etkinlik.ad:<27} {adet:>3} bilet  {str(ciro):>9} TL")
-        self._yaz(f"Toplam ciro: {self.gise.toplam_ciro()} TL")
+        # Ekrandaki rapor, dosyaya aktarılan düz metin raporla aynı şablondan çıkar.
+        self._yaz("\n" + MetinRaporu().olustur(self.gise).rstrip())
+
+    def yan_yana_bul(self) -> None:
+        etkinlik = self._etkinlik_sor()
+        metin = self._sor("Kaç kişilik koltuk aranıyor?: ")
+        if not sayi_mi(metin):
+            raise GecersizSecimHatasi("Kişi sayısı bir sayı olmalı.")
+        koltuklar = self.gise.yan_yana_bos_bul(etkinlik.kod, int(metin))
+        self._yaz(f"Sahneye en yakın yan yana {len(koltuklar)} boş koltuk: "
+                  + ", ".join(k.kod for k in koltuklar))
+        if self._sor("Bu koltuklar tutulsun mu? (E/H): ").upper() != "E":
+            return
+        for koltuk in koltuklar:
+            self.islemler.calistir(KoltukTutKomutu(self.gise, etkinlik.kod, koltuk.kod))
+        self._yaz(f"{len(koltuklar)} koltuk tutuldu. Her biri 'Son işlemi geri al' ile tek tek bırakılabilir.")
+
+    def rapor_disa_aktar(self) -> None:
+        anahtar = self._listeden_sec("Rapor biçimi", list(RAPOR_BICIMLERI.items()))
+        rapor = RAPOR_BICIMLERI[anahtar][1]()
+        varsayilan = f"satis_raporu.{rapor.uzanti}"
+        ad = self._sor(f"Dosya adı (boş bırakılırsa {varsayilan}): ") or varsayilan
+        if Path(ad).name != ad:
+            raise GecersizSecimHatasi("Dosya adı klasör içermemeli (ör. rapor.csv).")
+        yol = rapor.dosyaya_yaz(self.gise, self.rapor_klasoru / ad)
+        satirlar = yol.read_text(encoding=rapor.dosya_kodlamasi()).splitlines()
+        self._yaz(f"Rapor kaydedildi: {yol.name} ({len(satirlar)} satır)")
+        self._yaz(f"Klasör: {self.rapor_klasoru}")
+        self._yaz("İlk satırlar:")
+        for satir in [s for s in satirlar if s.strip()][:4]:
+            self._yaz(f"  {satir}")
 
     def geri_al(self) -> None:
         komut = self.islemler.geri_al()
