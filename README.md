@@ -22,7 +22,7 @@ açıkça tanımlanmış, her rol kodda `# [Kalıp kalıbı] Rol: RolAdı` yorum
 python3 main.py              # menülü uygulama
 python3 main.py --demo       # hazır kullanıcı senaryosu
 python3 main.py --kaliplar   # dokuz kalıbı tek tek gösteren tur
-python3 -m unittest -v       # 165 test
+python3 -m unittest -v       # 169 test
 ```
 
 Gereksinim: Python 3.9 veya üstü. Ek paket gerekmez.
@@ -110,7 +110,7 @@ bilet-sistemi/
 │   ├── arayuz/       Menülü arayüz (Command Client), koltuk haritası, demolar
 │   ├── hatalar.py    Ortak hata sınıfları
 │   └── para.py       Decimal yuvarlama
-├── tests/            165 unittest (her kalıp + gişe + arayüz + kalıp yapısı)
+├── tests/            169 unittest (her kalıp + gişe + arayüz + kalıp yapısı)
 ├── docs/             Gereksinim, tasarım, genişletme, kurulum, test dokümanları
 └── main.py           Giriş noktası
 ```

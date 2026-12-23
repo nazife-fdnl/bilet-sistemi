@@ -71,6 +71,7 @@ Etkinlik Bilet Satış ve Rezervasyon Sistemi
 10) İşlem geçmişi
 11) Yan yana boş koltuk bul
 12) Raporu dosyaya aktar
+13) Koltukları sırayla listele
 0) Çıkış
 ================================
 Seçiminiz:
@@ -80,7 +81,8 @@ Seçiminiz:
 ekstralar `1,3` (VIP giriş ve sigorta) → ödeme `2` (kredi kartı) → onay `E`. Tutar 1045,00 TL
 olmalıdır. Ardından `8` son işlemi geri alır (satış iptal, ödeme iade). `11` → `K1` → `3`
 sahneye en yakın yan yana üç boş koltuğu önerir; `12` → `2` raporu `satis_raporu.csv` olarak
-**programın çalıştırıldığı klasöre** yazar (Excel'de açılabilir).
+**programın çalıştırıldığı klasöre** yazar (Excel'de açılabilir; aynı adda dosya varsa önce
+sorar). `13` → `K1` → `4` boş koltukları sahneye en yakından listeler.
 Menü ve kuralların tamamı: [GEREKSINIMLER.md](GEREKSINIMLER.md).
 
 Testlerin nasıl çalıştırılacağı için [TEST.md](TEST.md) dosyasına bakın.

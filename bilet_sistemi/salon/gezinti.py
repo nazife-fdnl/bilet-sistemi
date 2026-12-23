@@ -103,7 +103,7 @@ class SahneyeYakinIteratoru(KoltukIteratoru):
         return koltuk
 
 
-# Kullanıcıya gösterilen gezinme sıraları (anahtar → açıklama).
+# Menü 13'te kullanıcıya gösterilen gezinme sıraları (anahtar → açıklama).
 GEZINME_SIRALARI: Dict[str, str] = {
     "sira": "Sıra sıra (blok blok)",
     "sahne": "Sahneye en yakından başlayarak",

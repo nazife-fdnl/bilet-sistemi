@@ -16,7 +16,7 @@ Beklenen sonucun sonu (süre değişebilir):
 
 ```
 ----------------------------------------------------------------------
-Ran 165 tests in 0.030s
+Ran 169 tests in 0.030s
 
 OK
 ```
@@ -45,9 +45,9 @@ python3 -m unittest tests.test_gise.SatisTestleri.test_tiyatro_ogrenci   # tek b
 | `tests/test_gezinti.py` | Iterator | 12 | Sıra sıra, sahneye en yakın ve boş koltuk iteratörlerinin gezme sırası; `for` döngüsünün varsayılan iterator'ı kullanması; tükenince `StopIteration`; `basa_don`; iki iterator'ın birbirinden bağımsız ilerlemesi; bilinmeyen sıranın hata vermesi |
 | `tests/test_rapor.py` | Template Method | 9 | Üç biçimin çıktısı; CSV'nin geçerli ve virgüllü alanlarda doğru olması; Markdown'ın kancayla iptalleri gizlemesi; toplamın her biçimde aynı olması; boş rapor kancası; şablon metodun adımları sabit sırayla çağırması; dosya kodlaması kancası (CSV'de BOM) |
 | `tests/test_gise.py` | Uygulama (uçtan uca) | 42 | Örnek veri; satış, fiyat teklifi, tutma/bırakma, iptal, rapor; yan yana boş koltuk arama (dolu/tutulan koltuğun grubu bölmesi, sıra sonunu aşmama, arka sıraya geçme); ödeme yöntemleri, reddedilen ödemede koltuğun satılmaması, satılmış koltuk için alınan ödemenin iadesi; satış tutarının sabit kalması; geçmiş etkinliğe satış engeli; hata türleri |
-| `tests/test_arayuz.py` | Arayüz | 26 | Menü akışları (ödeme seçimi dahil), onay, hata mesajları, geri al / yinele / işlem geçmişi menüleri, yan yana koltuk bulma ve tutma, raporu dosyaya aktarma (CSV, klasörlü ad reddi, ekran raporuyla aynılık), koltuk haritası, `--demo` ve `--kaliplar` senaryoları |
+| `tests/test_arayuz.py` | Arayüz | 30 | Menü akışları (ödeme seçimi dahil), onay, hata mesajları, geri al / yinele / işlem geçmişi menüleri, yan yana koltuk bulma ve tutma, raporu dosyaya aktarma (CSV, klasörlü ad ve klasör adı reddi, var olan dosyayı onaysız ezmeme, yazılamayan dosyada çökmeme, ekran raporuyla aynılık), koltukları seçilen iterator sırasıyla listeleme, koltuk haritası, `--demo` ve `--kaliplar` senaryoları |
 | `tests/test_kalip_yapisi.py` | Kalıp yapısı | 8 | Arayüzlerin soyut `abc.ABC` olması, somut sınıfların doğru arayüzden türemesi, şablon metodun alt sınıflarda yeniden yazılmaması, dokuz kalıbın bütün rol yorumlarının kodda bulunması |
-| **Toplam** | | **165** | |
+| **Toplam** | | **169** | |
 
 ## 4. Örnek senaryolar ve beklenen değerler
 
@@ -79,7 +79,8 @@ Testlerdeki hesaplar, sonuçları elle kontrol edebilmeniz için (program tutarl
 6. `8` → "Geri alındı: Satış iptali: satış 1" (satış yeniden geçerli); `10` → işlem geçmişi; `9` → "Yinelendi: Satış iptali: satış 1".
 7. `11`, `F1`, `3`, `E` → "Sahneye en yakın yan yana 3 boş koltuk: A-1-1, A-1-2, A-1-3" ve "3 koltuk tutuldu."; `2`, `F1` → haritada üç `T`.
 8. `12`, `2`, (boş) → "Rapor kaydedildi: satis_raporu.csv"; dosya Excel'de Türkçe karakterlerle açılır.
-9. `0` → "Güle güle!"
+9. `13`, `K1`, `2` → K1 koltukları önce bütün 1. sıralar (A-1-1 … A-1-10, B-1-1 …) olacak şekilde listelenir.
+10. `0` → "Güle güle!"
 
 ## 6. Yeni test eklemek
 

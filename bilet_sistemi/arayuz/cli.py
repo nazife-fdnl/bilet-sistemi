@@ -15,6 +15,7 @@ from bilet_sistemi.komut import (
     SatisIptalKomutu,
 )
 from bilet_sistemi.rapor import RAPOR_BICIMLERI, MetinRaporu
+from bilet_sistemi.salon import GEZINME_SIRALARI
 from bilet_sistemi.uygulama import EKSTRALAR, TARIFELER, BiletGisesi
 
 Girdi = Callable[[str], str]
@@ -40,6 +41,7 @@ MENU = """
 10) İşlem geçmişi
 11) Yan yana boş koltuk bul
 12) Raporu dosyaya aktar
+13) Koltukları sırayla listele
 0) Çıkış
 ================================"""
 
@@ -80,6 +82,7 @@ class KomutSatiriArayuzu:
             "10": self.islem_gecmisi,
             "11": self.yan_yana_bul,
             "12": self.rapor_disa_aktar,
+            "13": self.koltuklari_listele,
         }
         while True:
             self._yaz(MENU)
@@ -91,7 +94,7 @@ class KomutSatiriArayuzu:
                 break
             islem = islemler.get(secim)
             if islem is None:
-                self._yaz("Geçersiz seçim, 0-12 arası bir sayı girin.")
+                self._yaz("Geçersiz seçim, 0-13 arası bir sayı girin.")
                 continue
             try:
                 islem()
@@ -190,15 +193,33 @@ class KomutSatiriArayuzu:
         rapor = RAPOR_BICIMLERI[anahtar][1]()
         varsayilan = f"satis_raporu.{rapor.uzanti}"
         ad = self._sor(f"Dosya adı (boş bırakılırsa {varsayilan}): ") or varsayilan
-        if Path(ad).name != ad:
+        if Path(ad).name != ad or ad in (".", ".."):
             raise GecersizSecimHatasi("Dosya adı klasör içermemeli (ör. rapor.csv).")
-        yol = rapor.dosyaya_yaz(self.gise, self.rapor_klasoru / ad)
+        yol = self.rapor_klasoru / ad
+        if yol.is_dir():
+            raise GecersizSecimHatasi(f"'{ad}' bir klasör; başka bir dosya adı girin.")
+        if yol.exists() and self._sor(f"{ad} zaten var. Üzerine yazılsın mı? (E/H): ").upper() != "E":
+            self._yaz("Rapor kaydedilmedi.")
+            return
+        try:
+            rapor.dosyaya_yaz(self.gise, yol)
+        except OSError as hata:
+            raise GecersizIslemHatasi(f"Dosya yazılamadı: {hata.strerror or hata}") from None
         satirlar = yol.read_text(encoding=rapor.dosya_kodlamasi()).splitlines()
         self._yaz(f"Rapor kaydedildi: {yol.name} ({len(satirlar)} satır)")
         self._yaz(f"Klasör: {self.rapor_klasoru}")
         self._yaz("İlk satırlar:")
         for satir in [s for s in satirlar if s.strip()][:4]:
             self._yaz(f"  {satir}")
+
+    def koltuklari_listele(self) -> None:
+        etkinlik = self._etkinlik_sor()
+        sira = self._listeden_sec(
+            "Gezinme sırası", [(kod, (ad, None)) for kod, ad in GEZINME_SIRALARI.items()])
+        kodlar = [koltuk.kod for koltuk in etkinlik.salon.olustur_iterator(sira)]
+        self._yaz(f"\n{etkinlik.ad} - {GEZINME_SIRALARI[sira]}: {len(kodlar)} koltuk")
+        for i in range(0, len(kodlar), 10):
+            self._yaz("  " + "  ".join(f"{kod:<7}" for kod in kodlar[i:i + 10]).rstrip())
 
     def geri_al(self) -> None:
         komut = self.islemler.geri_al()

@@ -34,6 +34,7 @@ KULLANICI_SENARYOSU = [
     "10",                                    # işlem geçmişi
     "9",                                     # yinele: satış 1 yeniden iptal edilir
     "11", "K1", "3", "E",                    # 3 kişilik yan yana boş koltuk bul ve tut
+    "13", "K1", "4",                         # boş koltukları sahneye en yakından listele (Iterator)
     "12", "3", "",                           # raporu Markdown olarak dosyaya aktar
     "2", "K1",                               # son durumda harita (iptal edilen ve tutulan koltuklar)
     "0",

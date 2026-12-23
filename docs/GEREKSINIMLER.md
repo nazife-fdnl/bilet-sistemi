@@ -168,7 +168,8 @@ yarımlar yukarı (ROUND_HALF_UP).
   koltuk sırası korunur); `bos` ve `bos_sahne` aynı sıralarla yalnızca satışa açık (`Boş`)
   koltuklar. Başka bir anahtar: `'{sira}' diye bir gezinme sırası yok.` (`GecersizIslemHatasi`).
 - `for koltuk in salon` `sira` sırasıyla gezer; iterator bitince `StopIteration` verir,
-  `basa_don()` ile baştan başlar; iki iterator birbirinden bağımsız ilerler.
+  `basa_don()` ile baştan başlar; iki iterator birbirinden bağımsız ilerler. Menü 13 dört
+  sıranın her biriyle koltukları listeler.
 - **Yan yana boş koltuk** (`yan_yana_bos_bul(etkinlik_kodu, adet)`): koltuklar `bos_sahne`
   sırasıyla gezilir; aynı sırada (kodun `Blok-Sıra` kısmı aynı) ve numarası bir öncekinin bir
   fazlası olan koltuklar bir grup sayılır, dolu veya tutulmuş koltuk grubu böler. İlk
@@ -282,6 +283,7 @@ tiyatroda geçersizdir. `bugun` verilmezse sistem tarihi kullanılır.
 10) İşlem geçmişi
 11) Yan yana boş koltuk bul
 12) Raporu dosyaya aktar
+13) Koltukları sırayla listele
 0) Çıkış
 ================================
 Seçiminiz:
@@ -300,7 +302,8 @@ Seçiminiz:
 | 9 | Yinele | — | `Yinelendi: {işlem açıklaması}` |
 | 10 | İşlem geçmişi | — | Geçmiş boşsa `Henüz işlem yok.`; değilse `İşlem geçmişi (en son yapılan en altta):` ve numaralı açıklamalar; geri alınmış işlem varsa `Geri alınanlar (yinelenebilir):` ve altında `  - {açıklama}` satırları |
 | 11 | Yan yana boş koltuk bul | `Etkinlik kodu (ör. K1): `, `Kaç kişilik koltuk aranıyor?: ` → `Bu koltuklar tutulsun mu? (E/H): ` | `Sahneye en yakın yan yana {adet} boş koltuk: {kod}, {kod}, …`; `E` ise her koltuk ayrı bir tutma işlemiyle (K12, geri alınabilir) tutulur ve `{adet} koltuk tutuldu. Her biri 'Son işlemi geri al' ile tek tek bırakılabilir.` yazılır; başka cevapta koltuk tutulmaz |
-| 12 | Raporu dosyaya aktar | biçim listesi (`1) Düz metin (.txt)`, `2) CSV - Excel (.csv)`, `3) Markdown, iptaller hariç (.md)`), `Rapor biçimi no: ` → `Dosya adı (boş bırakılırsa satis_raporu.{uzantı}): ` | Dosya rapor klasörüne (varsayılan: programın çalıştırıldığı klasör) yazılır, varsa üzerine yazılır; `Rapor kaydedildi: {dosya adı} ({satır sayısı} satır)`, `Klasör: {klasör}`, `İlk satırlar:` ve dosyanın ilk dört dolu satırı |
+| 12 | Raporu dosyaya aktar | biçim listesi (`1) Düz metin (.txt)`, `2) CSV - Excel (.csv)`, `3) Markdown, iptaller hariç (.md)`), `Rapor biçimi no: ` → `Dosya adı (boş bırakılırsa satis_raporu.{uzantı}): ` | Dosya rapor klasörüne (varsayılan: programın çalıştırıldığı klasör) yazılır. Aynı adda dosya varsa `{ad} zaten var. Üzerine yazılsın mı? (E/H): ` sorulur; `E` dışında `Rapor kaydedilmedi.` yazılır ve dosyaya dokunulmaz. Başarıda `Rapor kaydedildi: {dosya adı} ({satır sayısı} satır)`, `Klasör: {klasör}`, `İlk satırlar:` ve dosyanın ilk dört dolu satırı |
+| 13 | Koltukları sırayla listele | `Etkinlik kodu (ör. K1): ` → gezinme sırası listesi (`1) Sıra sıra (blok blok)`, `2) Sahneye en yakından başlayarak`, `3) Yalnızca boş koltuklar (sıra sıra)`, `4) Yalnızca boş koltuklar (sahneye en yakından)`), `Gezinme sırası no: ` | `{etkinlik} - {sıra açıklaması}: {sayı} koltuk` ve koltuk kodları, satır başına 10 tane, K13'teki sırayla |
 | 0 | Çıkış | — | `Güle güle!` |
 
 Satın almada koltuk satılamaz durumdaysa (`Satıldı`) teklif verilmez, tarife sorulmaz:
@@ -312,10 +315,13 @@ ana menüye dönülür** (soru tekrar sorulmaz, program çökmez). Menü mesajla
 
 | Durum | Yazılan |
 | --- | --- |
-| Menüde 0-12 dışı seçim | `Geçersiz seçim, 0-12 arası bir sayı girin.` (`Hata:` öneki yok) |
+| Menüde 0-13 dışı seçim | `Geçersiz seçim, 0-13 arası bir sayı girin.` (`Hata:` öneki yok) |
+| Gezinme sırası numarası 1-4 dışı veya sayı değil | `Hata: 1-4 arası bir gezinme sırası numarası girin.` |
 | Kişi sayısı sayı değil (menü 11) | `Hata: Kişi sayısı bir sayı olmalı.` |
 | Rapor biçimi numarası 1-3 dışı veya sayı değil | `Hata: 1-3 arası bir rapor biçimi numarası girin.` |
-| Dosya adında klasör var (ör. `../r.txt`) | `Hata: Dosya adı klasör içermemeli (ör. rapor.csv).` (dosya yazılmaz) |
+| Dosya adında klasör var (ör. `../r.txt`) veya ad `.` / `..` | `Hata: Dosya adı klasör içermemeli (ör. rapor.csv).` (dosya yazılmaz) |
+| Dosya adı var olan bir klasörün adı | `Hata: '{ad}' bir klasör; başka bir dosya adı girin.` |
+| Dosya yazılamıyor (klasör yok, izin yok, geçersiz ad) | `Hata: Dosya yazılamadı: {işletim sisteminin mesajı}` |
 | Ödeme yöntemi numarası 1-3 dışı veya sayı değil | `Hata: 1-3 arası bir ödeme yöntemi numarası girin.` |
 | Tarife numarası 1-4 dışı veya sayı değil | `Hata: 1-4 arası bir tarife numarası girin.` |
 | Ekstra numarası 1-3 dışı veya sayı değil | `Hata: '{parça}' geçerli bir ekstra numarası değil.` |
@@ -348,7 +354,8 @@ tut; **F1 A-1-5** kurumsal + otopark, dijital cüzdan (245.00, satış 3); K1 B-
 `Hata: B-1-3: satılmış koltuk tutulamaz.`; satış 1'i iptal et (kart ödemesi iade edilir); rapor
 (`Toplam ciro: 507.50 TL`); `8` geri al (`Geri alındı: Satış iptali: satış 1`); `10` işlem geçmişi;
 `9` yinele (`Yinelendi: Satış iptali: satış 1`); `11` K1 3 kişi, `E`
-(`Sahneye en yakın yan yana 3 boş koltuk: A-1-1, A-1-2, A-1-3`, üçü tutulur); `12` Markdown,
+(`Sahneye en yakın yan yana 3 boş koltuk: A-1-1, A-1-2, A-1-3`, üçü tutulur); `13` K1, boş
+koltuklar sahneye en yakından (`... : 53 koltuk`); `12` Markdown,
 varsayılan ad (`Rapor kaydedildi: satis_raporu.md`; demo raporu geçici bir klasöre yazar ve
 sonunda siler); K1 haritası; `0`.
 Cevaplar `senaryo_girdisi` ile soruyla birlikte ekrana yazılır (`Seçiminiz: 1`).

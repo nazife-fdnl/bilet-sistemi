@@ -177,6 +177,35 @@ class YanYanaVeDisaAktarmaMenuTestleri(unittest.TestCase):
             self.assertEqual(list(Path(klasor).iterdir()), [])
         self.assertIn("Hata: Dosya adı klasör içermemeli", cikti)
 
+    def test_klasor_adi_ve_nokta_reddedilir_program_cokmez(self) -> None:
+        with tempfile.TemporaryDirectory() as klasor:
+            (Path(klasor) / "alt").mkdir()
+            _, cikti = calistir(["12", "1", "alt", "12", "1", "..", "1", "0"], Path(klasor))
+        self.assertIn("Hata: 'alt' bir klasör; başka bir dosya adı girin.", cikti)
+        self.assertIn("Hata: Dosya adı klasör içermemeli", cikti)
+        self.assertIn("Etkinlikleri listele", cikti.split("Hata: Dosya adı klasör içermemeli")[-1])
+
+    def test_var_olan_dosya_onaysiz_ezilmez(self) -> None:
+        with tempfile.TemporaryDirectory() as klasor:
+            dosya = Path(klasor) / "r.txt"
+            dosya.write_text("eski", encoding="utf-8")
+            _, cikti = calistir(["12", "1", "r.txt", "H", "0"], Path(klasor))
+            self.assertEqual(dosya.read_text(encoding="utf-8"), "eski")
+            self.assertIn("Rapor kaydedilmedi.", cikti)
+            calistir(["12", "1", "r.txt", "E", "0"], Path(klasor))
+            self.assertTrue(dosya.read_text(encoding="utf-8").startswith("No  Etkinlik"))
+
+    def test_yazilamayan_dosya_hata_olarak_bildirilir(self) -> None:
+        _, cikti = calistir(["12", "1", "r.txt", "0"], Path("/olmayan/klasor"))
+        self.assertIn("Hata: Dosya yazılamadı:", cikti)
+        self.assertTrue(cikti.rstrip().endswith("Güle güle!"))
+
+    def test_koltuklar_secilen_iterator_sirasiyla_listelenir(self) -> None:
+        _, cikti = calistir(["3", "K1", "A-1-1", "1", "", "1", "E", "13", "K1", "4", "0"])
+        self.assertIn("Rock Gecesi - Yalnızca boş koltuklar (sahneye en yakından): 55 koltuk", cikti)
+        satir = [s for s in cikti.splitlines() if s.startswith("  A-1-2")][0]
+        self.assertEqual(satir.split()[:3], ["A-1-2", "A-1-3", "A-1-4"])
+
     def test_ekrandaki_rapor_metin_sablonunu_kullanir(self) -> None:
         with tempfile.TemporaryDirectory() as klasor:
             _, cikti = calistir(["7", "12", "1", "r.txt", "0"], Path(klasor))
@@ -197,6 +226,7 @@ class DemoTestleri(unittest.TestCase):
         self.assertIn("Yinelendi: Satış iptali: satış 1", cikti)
         self.assertIn("Sahneye en yakın yan yana 3 boş koltuk: A-1-1, A-1-2, A-1-3", cikti)
         self.assertIn("3 koltuk tutuldu.", cikti)
+        self.assertIn("Rock Gecesi - Yalnızca boş koltuklar (sahneye en yakından): 53 koltuk", cikti)
         self.assertIn("Rapor kaydedildi: satis_raporu.md", cikti)
         self.assertTrue(cikti.rstrip().endswith("Güle güle!"))
 

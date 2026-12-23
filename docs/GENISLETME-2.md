@@ -10,7 +10,8 @@ eklenen 1 sayfalık açıklamanın depodaki kopyasıdır. Ayrıntılı tasarım 
 
 - **Koltukları farklı sıralarla gezme ve yan yana boş koltuk bulma (Iterator).** Salon ağacı
   sıra sıra, sahneye en yakın sıralardan başlayarak veya yalnızca boş koltuklar gezilebilir.
-  Bunun üstüne "Yan yana boş koltuk bul" özelliği eklendi (menü 11): kişi sayısı girilir,
+  Görevli sırayı seçip koltukları listeler (menü 13). Bunun üstüne "Yan yana boş koltuk bul"
+  özelliği eklendi (menü 11): kişi sayısı girilir,
   sistem aynı sırada ardışık boş koltukların sahneye en yakın olanını önerir, onaylanırsa
   koltuklar tutulur. Roller: Iterator `KoltukIteratoru`, ConcreteIterator `SiraSiraIteratoru`,
   `SahneyeYakinIteratoru` ve `BosKoltukIteratoru`, Aggregate `KoltukKoleksiyonu`,
@@ -26,7 +27,9 @@ eklenen 1 sayfalık açıklamanın depodaki kopyasıdır. Ayrıntılı tasarım 
 
 Iterator olmasaydı her özellik salon ağacını kendi içinde iç içe döngülerle dolaşır, ağacın
 yapısı bu kodlara dağılırdı; yan yana arama da kendi dolaşma kodunu yazardı. Şimdi gişe
-yalnızca "boş koltukları sahneye yakından ver" der, ağacı hiç görmez. Template Method
+yalnızca "boş koltukları sahneye yakından ver" der, ağacı hiç görmez. Python'un hazır
+döngüleri yerine ayrı sınıflar yazıldı, çünkü iteratörler birbirini sarabiliyor (boş koltuk
+filtresi her sıralamaya uygulanır) ve hepsi tek bir arayüzle kullanılıyor. Template Method
 olmasaydı üç biçim için üç ayrı fonksiyon yazılır, adım sırası ve toplam kuralı üç yerde
 tekrarlanırdı. **Composite** seçilmedi, çünkü projede zaten var (salon ağacı); Iterator onun
 üstüne kuruldu. **Facade** seçilmedi, çünkü `BiletGisesi` alt sistemlere zaten tek giriş

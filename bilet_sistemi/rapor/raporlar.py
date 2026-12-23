@@ -13,15 +13,9 @@ import io
 from abc import ABC, abstractmethod
 from decimal import Decimal
 from pathlib import Path
-from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple, Type
+from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple, Type, final
 
 from bilet_sistemi.para import yuvarla
-
-try:  # typing.final Python 3.8+ içindedir; yalnızca okuyucuya ve tip denetleyiciye bilgi verir.
-    from typing import final
-except ImportError:  # pragma: no cover
-    def final(f):  # type: ignore
-        return f
 
 if TYPE_CHECKING:  # Döngüsel içe aktarmayı önlemek için yalnızca tip ipucu olarak.
     from bilet_sistemi.uygulama.gise import BiletGisesi
@@ -40,7 +34,7 @@ class SatisRaporu(ABC):
     def uzanti(self) -> str:
         """Dosya uzantısı, örn. 'txt'."""
 
-    @final
+    @final  # Yalnızca okuyucuya ve tip denetleyicisine bilgi verir; testle de denetlenir.
     def olustur(self, gise: BiletGisesi) -> str:
         """Şablon metot: raporu her biçim için aynı sırayla kurar."""
         satislar = [s for s in gise.satislar(iptaller_dahil=True) if self.satis_dahil_mi(s)]

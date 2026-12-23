@@ -442,6 +442,8 @@ iterator'ı kullanır. İteratörleri kullanan özellikler:
   aynı sırada numarası ardışık koltukları bir grup sayar, grup `adet`'e ulaşınca döner.
   Gişe salonun iç yapısını hiç görmez. Menü 11 bulunan koltukları onaylanırsa
   `KoltukTutKomutu` ile tutar (Command ile birlikte çalışır).
+- Menü 13 "Koltukları sırayla listele": kullanıcı `GEZINME_SIRALARI`'ndan bir sıra seçer,
+  koltuklar `olustur_iterator(sira)` ile listelenir.
 
 ```mermaid
 classDiagram
@@ -492,7 +494,9 @@ birlikte anlatılır. `KoltukGrubu` iki kalıpta birden rol alır: Composite ve 
 **Alternatif.** `koltuklar()` listesini alıp her yerde `sorted()`/`filter` ile sıralamak; ya
 da Python üreteç fonksiyonları (`yield`). Üreteçler aynı işi kısa yapar, fakat kalıbın
 rollerini (Iterator arayüzü, ConcreteIterator, Aggregate) görünür kılmaz ve `basa_don` gibi
-bir arayüz sözleşmesi sunmaz; ders kuralı gereği rol sınıfları elle yazıldı.
+bir arayüz sözleşmesi sunmaz. Sınıf olarak yazılan iteratörler ayrıca birbirini sarabilir
+(`BosKoltukIteratoru(SahneyeYakinIteratoru(...))`) ve gişeye tek bir tür (`KoltukIteratoru`)
+olarak verilir; bu yüzden sınıflar tercih edildi.
 **Bedel.** Üç iterator sınıfı ve bir Aggregate arayüzü eklendi. `SahneyeYakinIteratoru`
 sıralama yapabilmek için koltukları başta bir kez listeler (tembel değildir). Gezinme
 sırasında ağaca blok eklemek, o anda gezilen grubun çocuk listesi kopya olduğundan yeni bloğu
@@ -760,7 +764,7 @@ değişiklik karşılanır, Git'te etiketlenir ve buraya işlenir.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 14.12.2026, eğitmen notu | Projeyi Singleton, Factory, Command, Adapter listesinden iki kalıpla genişletmek. Seçilen: **Adapter** (ödeme entegrasyonu) ve **Command** (geri al, yinele, işlem geçmişi). | `genisletme-1` | `odeme/` paketi: `OdemeYontemi`, `OdemeKaydi`, `NakitOdeme`, `KartPosAdaptoru`, `DijitalCuzdanAdaptoru`, `KartPosClient`, `DijitalCuzdanApi`, `CuzdanHatasi`; `komut/` paketi: `Komut`, dört komut sınıfı, `IslemYoneticisi`; `OdemeReddedildiHatasi`; `tests/test_odeme.py`, `tests/test_komut.py` | `BiletGisesi` (ödeme yöntemleri, ödeme/iade adımı, `satis_geri_yukle`), `Satis` (`odeme`, `odeme_kodu`), `ornek_gise`, `KomutSatiriArayuzu` (ödeme seçimi, 8-10 menü seçenekleri, işlemleri komutla yürütme), demolar | Mevcut beş kalıbın sınıflarına (State, Composite, Factory Method, Strategy, Decorator) **dokunulmadı**. Satın alma `BiletGisesi.satin_al` arkasında toplandığı için ödeme ve komut katmanı tek noktaya eklendi; State'in hazır geçişleri (`tut`/`birak`/`iptal_et`/`sat`) komutların ters işlemleri olarak doğrudan kullanıldı. |
 
-| 2 | 20.12.2026, eğitmen notu | Projeyi Facade, Template, Iterator, Composite listesinden iki kalıpla genişletmek. Seçilen: **Iterator** (salonu farklı sıralarla gezme, yan yana boş koltuk arama) ve **Template Method** (satış raporunu metin, CSV, Markdown olarak dışa aktarma). Composite projede zaten vardı; Facade, `BiletGisesi` zaten bu görevi gördüğü için seçilmedi. | `genisletme-2` | `salon/gezinti.py`: `KoltukIteratoru`, `SiraSiraIteratoru`, `SahneyeYakinIteratoru`, `BosKoltukIteratoru`, `KoltukKoleksiyonu`, `GEZINME_SIRALARI`; `rapor/` paketi: `SatisRaporu`, `MetinRaporu`, `CsvRaporu`, `MarkdownRaporu`, `RAPOR_BICIMLERI`; `tests/test_gezinti.py`, `tests/test_rapor.py` | `KoltukGrubu` (ConcreteAggregate: `olustur_iterator`, `koltuk_bul` iterator ile), `BiletGisesi` (`yan_yana_bos_bul`), `KomutSatiriArayuzu` (menü 11-12, ekran raporu şablondan, `rapor_klasoru`), demolar | Composite ağacı hazır olduğu için iteratörler yalnızca gezme işini üstlendi; ağaç sınıflarına yalnızca `olustur_iterator` eklendi. Raporun verisi zaten `BiletGisesi.satislar()` ve `etkinlik_ozeti()` ile tek yerden alınabildiği için şablon metot uygulamaya dokunmadan yazıldı. Bulunan koltuklar mevcut `KoltukTutKomutu` ile tutulur (Command ile birlikte). |
+| 2 | 20.12.2026, eğitmen notu | Projeyi Facade, Template, Iterator, Composite listesinden iki kalıpla genişletmek. Seçilen: **Iterator** (salonu farklı sıralarla gezme, yan yana boş koltuk arama) ve **Template Method** (satış raporunu metin, CSV, Markdown olarak dışa aktarma). Composite projede zaten vardı; Facade, `BiletGisesi` zaten bu görevi gördüğü için seçilmedi. | `genisletme-2` | `salon/gezinti.py`: `KoltukIteratoru`, `SiraSiraIteratoru`, `SahneyeYakinIteratoru`, `BosKoltukIteratoru`, `KoltukKoleksiyonu`, `GEZINME_SIRALARI`; `rapor/` paketi: `SatisRaporu`, `MetinRaporu`, `CsvRaporu`, `MarkdownRaporu`, `RAPOR_BICIMLERI`; `tests/test_gezinti.py`, `tests/test_rapor.py` | `KoltukGrubu` (ConcreteAggregate: `olustur_iterator`, `koltuk_bul` iterator ile), `BiletGisesi` (`yan_yana_bos_bul`), `KomutSatiriArayuzu` (menü 11-13, ekran raporu şablondan, `rapor_klasoru`), demolar | Composite ağacı hazır olduğu için iteratörler yalnızca gezme işini üstlendi; ağaç sınıflarına yalnızca `olustur_iterator` eklendi. Raporun verisi zaten `BiletGisesi.satislar()` ve `etkinlik_ozeti()` ile tek yerden alınabildiği için şablon metot uygulamaya dokunmadan yazıldı. Bulunan koltuklar mevcut `KoltukTutKomutu` ile tutulur (Command ile birlikte). |
 
 Ayrıntılı gerekçe ve karıştırılabilecek kalıplardan ayrım: [GENISLETME.md](GENISLETME.md) (1),
 [GENISLETME-2.md](GENISLETME-2.md) (2).
