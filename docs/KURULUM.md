@@ -49,8 +49,8 @@ Proje klasörünün içindeyken:
 | Komut | Ne yapar |
 | --- | --- |
 | `python3 main.py` | Menülü uygulamayı açar; klavyeden kullanılır. Çıkmak için `0`. |
-| `python3 main.py --demo` | Menüyü hazır bir kullanıcı senaryosuyla baştan sona çalıştırır (ödemeli satışlar, hata, iptal ve iade, rapor, geri al, yinele). |
-| `python3 main.py --kaliplar` | Yedi tasarım kalıbını doğrudan sınıflarıyla tek tek gösterir. |
+| `python3 main.py --demo` | Menüyü hazır bir kullanıcı senaryosuyla baştan sona çalıştırır (ödemeli satışlar, hata, iptal ve iade, rapor, geri al, yinele, yan yana koltuk arama, raporu dosyaya aktarma; dosya geçici klasöre yazılır ve silinir). |
+| `python3 main.py --kaliplar` | Dokuz tasarım kalıbını doğrudan sınıflarıyla tek tek gösterir. |
 | `python3 main.py --help` | Seçenekleri listeler. |
 
 Menü açıldığında şunu görmelisiniz:
@@ -69,6 +69,8 @@ Etkinlik Bilet Satış ve Rezervasyon Sistemi
 8) Son işlemi geri al
 9) Yinele
 10) İşlem geçmişi
+11) Yan yana boş koltuk bul
+12) Raporu dosyaya aktar
 0) Çıkış
 ================================
 Seçiminiz:
@@ -76,7 +78,9 @@ Seçiminiz:
 
 Örnek kullanım: `3` → etkinlik kodu `K1` → koltuk `B-1-3` → tarife `3` (erken kayıt) →
 ekstralar `1,3` (VIP giriş ve sigorta) → ödeme `2` (kredi kartı) → onay `E`. Tutar 1045,00 TL
-olmalıdır. Ardından `8` son işlemi geri alır (satış iptal, ödeme iade).
+olmalıdır. Ardından `8` son işlemi geri alır (satış iptal, ödeme iade). `11` → `K1` → `3`
+sahneye en yakın yan yana üç boş koltuğu önerir; `12` → `2` raporu `satis_raporu.csv` olarak
+**programın çalıştırıldığı klasöre** yazar (Excel'de açılabilir).
 Menü ve kuralların tamamı: [GEREKSINIMLER.md](GEREKSINIMLER.md).
 
 Testlerin nasıl çalıştırılacağı için [TEST.md](TEST.md) dosyasına bakın.

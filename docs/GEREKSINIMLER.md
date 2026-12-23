@@ -160,6 +160,37 @@ yarımlar yukarı (ROUND_HALF_UP).
 - Etkinlik özeti her etkinlik için `(etkinlik, bilet sayısı, ciro)` verir, etkinlik sırasıyla.
 - Satış listesi istenirse iptal edilenleri de gösterir.
 
+### K13. Koltukları gezme ve yan yana boş koltuk (Iterator)
+
+- Salon dört sırayla gezilebilir (`olustur_iterator(sira)`):
+  `sira` ağaçtaki ekleniş sırası (A-1-1, A-1-2, …, A-2-1, …, B-1-1);
+  `sahne` önce bütün blokların 1. sıraları, sonra 2. sıraları (aynı sıra numarasında blok ve
+  koltuk sırası korunur); `bos` ve `bos_sahne` aynı sıralarla yalnızca satışa açık (`Boş`)
+  koltuklar. Başka bir anahtar: `'{sira}' diye bir gezinme sırası yok.` (`GecersizIslemHatasi`).
+- `for koltuk in salon` `sira` sırasıyla gezer; iterator bitince `StopIteration` verir,
+  `basa_don()` ile baştan başlar; iki iterator birbirinden bağımsız ilerler.
+- **Yan yana boş koltuk** (`yan_yana_bos_bul(etkinlik_kodu, adet)`): koltuklar `bos_sahne`
+  sırasıyla gezilir; aynı sırada (kodun `Blok-Sıra` kısmı aynı) ve numarası bir öncekinin bir
+  fazlası olan koltuklar bir grup sayılır, dolu veya tutulmuş koltuk grubu böler. İlk
+  `adet` kişilik grup döner, yani sahneye en yakın uygun grup. Grup bir sıranın sonunu aşmaz.
+- `adet` 1'den küçükse: `Koltuk sayısı en az 1 olmalı.` (`GecersizIslemHatasi`).
+  Uygun grup yoksa: `{etkinlik}: yan yana {adet} boş koltuk yok.` (`BulunamadiHatasi`).
+- Örnek: boş K1 salonunda 3 kişi → `A-1-1, A-1-2, A-1-3`; A-1-3 satılmışsa → `A-1-4, A-1-5, A-1-6`.
+
+### K14. Raporu dosyaya aktarma (Template Method)
+
+- Rapor üç biçimde üretilir; hepsi aynı adım sırasını izler: başlık → her satış için bir
+  satır → (varsa) etkinlik özeti → toplam. Toplam yalnızca **geçerli** satışları sayar (K9).
+- **Düz metin** (`.txt`): iptaller dahil bütün satışlar (durum `Geçerli` / `İPTAL`, ödeme
+  yöntemi), satış yoksa `Henüz satış yok.`, `Etkinlik bazında:` özeti, `Toplam ciro: {tutar} TL`.
+  Menü 7'deki ekran raporu bu biçimin aynısıdır.
+- **CSV** (`.csv`): başlık satırı `no,etkinlik_kodu,etkinlik,koltuk,tarife,ekstralar,tutar,odeme,durum`;
+  ekstralar `+` ile birleşir (`vip+otopark`), tutar noktalı ondalık, durum `gecerli`/`iptal`;
+  virgül içeren alanlar tırnak içine alınır; son satır `TOPLAM,,,{bilet sayısı},,,{ciro},,`.
+  Dosya BOM'lu UTF-8 (`utf-8-sig`) yazılır, Excel Türkçe karakterleri doğru gösterir.
+- **Markdown** (`.md`): `# Satış raporu` başlığı ve tablo; **iptal edilen satışlar gösterilmez**;
+  son satır `**Toplam:** {bilet sayısı} bilet, {ciro} TL`.
+
 ### K11. Ödeme (Adapter)
 
 - Gişe ödemeyi yalnızca `OdemeYontemi` arayüzüyle alır (`odeme_al`) ve iade eder (`iade_et`).
@@ -219,6 +250,7 @@ adıdır (`Etkinlik.ad`).
 | `OdemeReddedildiHatasi` | K11'deki mesajlar | Sağlayıcı ödemeyi reddetti |
 | `GecersizIslemHatasi` | K11, K12'deki mesajlar | İkinci iade, boş geçmişte geri al / yinele |
 | `GecersizSecimHatasi` | Bölüm 5'teki menü mesajları | Menüde geçersiz numara |
+| `GecersizIslemHatasi`, `BulunamadiHatasi` | K13'teki mesajlar | Bilinmeyen gezinme sırası, geçersiz kişi sayısı, yan yana yer yok |
 
 ## 4. Örnek veri (`ornek_gise(bugun)`)
 
@@ -248,6 +280,8 @@ tiyatroda geçersizdir. `bugun` verilmezse sistem tarihi kullanılır.
 8) Son işlemi geri al
 9) Yinele
 10) İşlem geçmişi
+11) Yan yana boş koltuk bul
+12) Raporu dosyaya aktar
 0) Çıkış
 ================================
 Seçiminiz:
@@ -261,10 +295,12 @@ Seçiminiz:
 | 4 | Koltuk tut | `Etkinlik kodu (ör. K1): `, `Koltuk kodu: ` | `{kod} koltuğu tutuldu.` |
 | 5 | Tutulan koltuğu bırak | `Etkinlik kodu (ör. K1): `, `Koltuk kodu: ` | `{kod} koltuğu bırakıldı, yeniden satışta.` |
 | 6 | Satış iptal et | `İptal edilecek satış no: ` | `{no} numaralı satış iptal edildi, {kod} koltuğu yeniden satışta.` ve ödeme varsa `Ödeme iade edildi: {yöntem} ({referans}), {tutar} TL` |
-| 7 | Satışlar ve rapor | — | Satış yoksa `Henüz satış yok.`; varsa her satış (iptaller dahil; ödeme yöntemi; durum `Geçerli` / `İPTAL`); `Etkinlik bazında:` özeti; `Toplam ciro: {tutar} TL` |
+| 7 | Satışlar ve rapor | — | K14'teki düz metin rapor: satış yoksa `Henüz satış yok.`; varsa her satış (iptaller dahil; ödeme yöntemi; durum `Geçerli` / `İPTAL`); `Etkinlik bazında:` özeti; `Toplam ciro: {tutar} TL` |
 | 8 | Son işlemi geri al | — | `Geri alındı: {işlem açıklaması}` (K12) |
 | 9 | Yinele | — | `Yinelendi: {işlem açıklaması}` |
 | 10 | İşlem geçmişi | — | Geçmiş boşsa `Henüz işlem yok.`; değilse `İşlem geçmişi (en son yapılan en altta):` ve numaralı açıklamalar; geri alınmış işlem varsa `Geri alınanlar (yinelenebilir):` ve altında `  - {açıklama}` satırları |
+| 11 | Yan yana boş koltuk bul | `Etkinlik kodu (ör. K1): `, `Kaç kişilik koltuk aranıyor?: ` → `Bu koltuklar tutulsun mu? (E/H): ` | `Sahneye en yakın yan yana {adet} boş koltuk: {kod}, {kod}, …`; `E` ise her koltuk ayrı bir tutma işlemiyle (K12, geri alınabilir) tutulur ve `{adet} koltuk tutuldu. Her biri 'Son işlemi geri al' ile tek tek bırakılabilir.` yazılır; başka cevapta koltuk tutulmaz |
+| 12 | Raporu dosyaya aktar | biçim listesi (`1) Düz metin (.txt)`, `2) CSV - Excel (.csv)`, `3) Markdown, iptaller hariç (.md)`), `Rapor biçimi no: ` → `Dosya adı (boş bırakılırsa satis_raporu.{uzantı}): ` | Dosya rapor klasörüne (varsayılan: programın çalıştırıldığı klasör) yazılır, varsa üzerine yazılır; `Rapor kaydedildi: {dosya adı} ({satır sayısı} satır)`, `Klasör: {klasör}`, `İlk satırlar:` ve dosyanın ilk dört dolu satırı |
 | 0 | Çıkış | — | `Güle güle!` |
 
 Satın almada koltuk satılamaz durumdaysa (`Satıldı`) teklif verilmez, tarife sorulmaz:
@@ -276,7 +312,10 @@ ana menüye dönülür** (soru tekrar sorulmaz, program çökmez). Menü mesajla
 
 | Durum | Yazılan |
 | --- | --- |
-| Menüde 0-10 dışı seçim | `Geçersiz seçim, 0-10 arası bir sayı girin.` (`Hata:` öneki yok) |
+| Menüde 0-12 dışı seçim | `Geçersiz seçim, 0-12 arası bir sayı girin.` (`Hata:` öneki yok) |
+| Kişi sayısı sayı değil (menü 11) | `Hata: Kişi sayısı bir sayı olmalı.` |
+| Rapor biçimi numarası 1-3 dışı veya sayı değil | `Hata: 1-3 arası bir rapor biçimi numarası girin.` |
+| Dosya adında klasör var (ör. `../r.txt`) | `Hata: Dosya adı klasör içermemeli (ör. rapor.csv).` (dosya yazılmaz) |
 | Ödeme yöntemi numarası 1-3 dışı veya sayı değil | `Hata: 1-3 arası bir ödeme yöntemi numarası girin.` |
 | Tarife numarası 1-4 dışı veya sayı değil | `Hata: 1-4 arası bir tarife numarası girin.` |
 | Ekstra numarası 1-3 dışı veya sayı değil | `Hata: '{parça}' geçerli bir ekstra numarası değil.` |
@@ -308,10 +347,13 @@ kredi kartı (1045.00, satış 1, `KP-000001`); **T1 P-2-4** öğrenci, nakit (2
 tut; **F1 A-1-5** kurumsal + otopark, dijital cüzdan (245.00, satış 3); K1 B-1-3 tutmayı dene →
 `Hata: B-1-3: satılmış koltuk tutulamaz.`; satış 1'i iptal et (kart ödemesi iade edilir); rapor
 (`Toplam ciro: 507.50 TL`); `8` geri al (`Geri alındı: Satış iptali: satış 1`); `10` işlem geçmişi;
-`9` yinele (`Yinelendi: Satış iptali: satış 1`); K1 haritası; `0`.
+`9` yinele (`Yinelendi: Satış iptali: satış 1`); `11` K1 3 kişi, `E`
+(`Sahneye en yakın yan yana 3 boş koltuk: A-1-1, A-1-2, A-1-3`, üçü tutulur); `12` Markdown,
+varsayılan ad (`Rapor kaydedildi: satis_raporu.md`; demo raporu geçici bir klasöre yazar ve
+sonunda siler); K1 haritası; `0`.
 Cevaplar `senaryo_girdisi` ile soruyla birlikte ekrana yazılır (`Seçiminiz: 1`).
 
-`python3 main.py --kaliplar` yedi kalıbı doğrudan sınıflarıyla gösterir:
+`python3 main.py --kaliplar` dokuz kalıbı doğrudan sınıflarıyla gösterir:
 1. `salon_olustur("Kültür Merkezi", {"A": (5, 8), "B": (2, 6)}, vip_bloklar=["B"])` (52 koltuk) yazdırılır.
 2. `KonserOlusturucu("Rock Gecesi", Decimal("500"))` ile A-3-4 standart (500.00), A-3-5 öğrenci (350.00), B-1-1 erken kayıt 45 gün (800.00) satılır.
 3. `TiyatroOlusturucu("Hamlet", Decimal("300"))` ile A-1-1 kurumsal satılır (300 × 1,25 × 0,85 = 318.75).
@@ -322,12 +364,18 @@ Cevaplar `senaryo_girdisi` ile soruyla birlikte ekrana yazılır (`Seçiminiz: 1
    adaptörleriyle `odeme_al(500.00)` ve `iade_et` (`KP-000001`, `CZ-00001`, iade edildi: True).
 8. Command: yeni bir `ornek_gise()` üzerinde F1 A-1-5 tutma ve kartla satın alma komutları;
    `geri_al()` (koltuk yeniden `Tutuldu`, ödeme iade), `yinele()` (aynı satış 1 geri gelir) ve geçmiş listesi.
+9. Iterator: 1. adımdaki salon `sira`, `sahne` ve `bos_sahne` sırasıyla gezilir (ilk 10 koltuk;
+   `sahne` sırasında A-1-8'den sonra `B-1-1` gelir); `koltuk_bul('B-2-6')`; 8. adımdaki gişede
+   F1 A-1-2 satılır ve `yan_yana_bos_bul('F1', 3) -> A-1-6, A-1-7, A-1-8`.
+10. Template Method: aynı gişenin raporu CSV ve Markdown biçiminde yazdırılır
+    (`**Toplam:** 2 bilet, 400.00 TL`).
 
 ## 6. Kalıp gereksinimleri (ders kuralları)
 
 - En az dört GoF kalıbı; yaratımsal, yapısal ve davranışsal gruplardan en az biri.
-  Bu projede: Factory Method, Composite, Decorator, Strategy, State; genişletme ödeviyle
-  Adapter ve Command (gerekçe: [GENISLETME.md](GENISLETME.md)).
+  Bu projede: Factory Method, Composite, Decorator, Strategy, State; 1. genişletme ödeviyle
+  Adapter ve Command ([GENISLETME.md](GENISLETME.md)); 2. genişletme ödeviyle Iterator ve
+  Template Method ([GENISLETME-2.md](GENISLETME-2.md)).
 - Her rol ayrı ve anlamlı adlandırılmış bir sınıfla karşılanır; arayüzler `abc.ABC` ile yazılır.
 - Kalıplar elle yazılır (çerçeve veya kütüphanenin hazır kalıbı sayılmaz).
 - Her rol, kodda `# [Kalıp adı kalıbı] Rol: RolAdı` biçiminde yorumla işaretlenir.
@@ -345,6 +393,8 @@ Cevaplar `senaryo_girdisi` ile soruyla birlikte ekrana yazılır (`Seçiminiz: 1
 | K7, K8, K9, K10 | `tests/test_gise.py` |
 | K11 | `tests/test_odeme.py`, `tests/test_gise.py` (`OdemeTestleri`) |
 | K12 | `tests/test_komut.py`, `tests/test_arayuz.py` |
+| K13 | `tests/test_gezinti.py`, `tests/test_gise.py` (`YanYanaBosKoltukTestleri`), `tests/test_arayuz.py` |
+| K14 | `tests/test_rapor.py`, `tests/test_arayuz.py` (`YanYanaVeDisaAktarmaMenuTestleri`) |
 | Bölüm 4 | `tests/test_gise.py` (`OrnekVeriTestleri`) |
 | Bölüm 5 | `tests/test_arayuz.py` |
 | Bölüm 6 | `tests/test_kalip_yapisi.py` |

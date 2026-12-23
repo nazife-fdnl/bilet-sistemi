@@ -1,6 +1,6 @@
 # Tasarım Dokümanı ve Kalıp Haritası
 
-Bu doküman sistemin **nasıl** kurulduğunu anlatır: katmanlar, yedi tasarım kalıbı, her
+Bu doküman sistemin **nasıl** kurulduğunu anlatır: katmanlar, dokuz tasarım kalıbı, her
 kalıbın rolleri, dosyaları ve UML sınıf diyagramı, değerlendirilen alternatif, seçilen
 çözümün bedeli, kapsam değişiklikleri kaydı ve bütün genel sınıfların imzaları (bölüm 9).
 Davranış kuralları için [GEREKSINIMLER.md](GEREKSINIMLER.md).
@@ -11,8 +11,9 @@ Davranış kuralları için [GEREKSINIMLER.md](GEREKSINIMLER.md).
 main.py                         giriş noktası (menü / --demo / --kaliplar)
 └── bilet_sistemi/arayuz/       menülü arayüz (Command Client), koltuk haritası, demolar
     ├── bilet_sistemi/komut/    Command: komutlar ve işlem yöneticisi (Invoker)
+    ├── bilet_sistemi/rapor/    Template Method: satış raporu iskeleti ve biçimleri
     └── bilet_sistemi/uygulama/ BiletGisesi (Adapter Client, Command Receiver), Etkinlik, Satis, örnek veri
-        ├── salon/              Composite  (+ State'in Context'i: Koltuk)
+        ├── salon/              Composite  (+ State'in Context'i: Koltuk); Iterator: gezinti.py
         ├── durum/              State
         ├── etkinlik/           Factory Method  (+ Strategy'nin Context'i: EtkinlikBileti)
         ├── fiyat/              Strategy
@@ -34,17 +35,22 @@ katmanını bilmez. `hatalar.py` ortak hataları, `para.py` Decimal yuvarlamayı
 | State | Davranışsal | Duruma bağlı koltuk işlemleri | State → `KoltukDurumu` → `durum/durumlar.py`<br>ConcreteState → `BosDurum`, `TutulduDurum`, `SatildiDurum` → `durum/durumlar.py`<br>Context → `Koltuk` → `salon/koltuk.py` |
 | **Adapter** | Yapısal | Farklı arayüzlü ödeme sağlayıcısı kütüphanelerini tek ödeme arayüzüyle kullanmak | Target → `OdemeYontemi` → `odeme/yontemler.py`<br>Adapter → `KartPosAdaptoru`, `DijitalCuzdanAdaptoru` → `odeme/yontemler.py`<br>Adaptee → `KartPosClient`, `DijitalCuzdanApi` → `odeme/harici.py`<br>Client → `BiletGisesi` → `uygulama/gise.py` |
 | **Command** | Davranışsal | Gişe işlemlerini geri almak, yinelemek ve geçmişte tutmak | Command → `Komut` → `komut/komutlar.py`<br>ConcreteCommand → `SatinAlKomutu`, `KoltukTutKomutu`, `KoltukBirakKomutu`, `SatisIptalKomutu` → `komut/komutlar.py`<br>Invoker → `IslemYoneticisi` → `komut/komutlar.py`<br>Receiver → `BiletGisesi` → `uygulama/gise.py`<br>Client → `KomutSatiriArayuzu` → `arayuz/cli.py` |
+| **Iterator** | Davranışsal | Salon ağacındaki koltukları ağacın yapısını bilmeden farklı sıralarla gezmek | Iterator → `KoltukIteratoru` → `salon/gezinti.py`<br>ConcreteIterator → `SiraSiraIteratoru`, `SahneyeYakinIteratoru`, `BosKoltukIteratoru` → `salon/gezinti.py`<br>Aggregate → `KoltukKoleksiyonu` → `salon/gezinti.py`<br>ConcreteAggregate → `KoltukGrubu` → `salon/koltuk_grubu.py` |
+| **Template Method** | Davranışsal | Satış raporunu aynı adım sırasıyla farklı biçimlerde üretmek | AbstractClass → `SatisRaporu` (şablon metot `olustur`) → `rapor/raporlar.py`<br>ConcreteClass → `MetinRaporu`, `CsvRaporu`, `MarkdownRaporu` → `rapor/raporlar.py` |
 
-Adapter ve Command, eğitmenin genişletme ödevinde (Singleton, Factory, Command, Adapter
-listesinden iki kalıp) seçilen kalıplardır; seçim gerekçesi ve benzer kalıplardan ayrımı
-[GENISLETME.md](GENISLETME.md)'dedir.
+Adapter ve Command, eğitmenin 1. genişletme ödevinde (Singleton, Factory, Command, Adapter
+listesinden iki kalıp) seçilen kalıplardır: [GENISLETME.md](GENISLETME.md). Iterator ve Template
+Method, 2. genişletme ödevinde (Facade, Template, Iterator, Composite listesinden iki kalıp)
+seçilen kalıplardır: [GENISLETME-2.md](GENISLETME-2.md).
 
 Dile gömülü kısayol (lambda yerine strateji, desen eşleme yerine visitor vb.) **hiçbir
 kalıpta kullanılmamıştır**; her rol bir sınıftır. Çerçeve kalıbı kullanılmamıştır.
 `uygulama/gise.py` modülündeki `TARIFELER` sözlüğünün lambdaları yalnızca menü kodunu bir
 strateji **nesnesine** çevirir; Strategy rolünü üstlenmez.
-`EtkinlikBileti.fiyat()` içinde alt sınıfın `tur_fiyati()` adımını çağırmak bir Template
-Method benzeridir; ayrı bir kalıp olarak sayılmamıştır.
+`EtkinlikBileti.fiyat()` içinde alt sınıfın `tur_fiyati()` adımını çağırmak tek adımlı bir
+Template Method benzeridir; bu yüzden ilk beş kalıp arasında sayılmamıştı. Template Method
+kalıbı olarak sayılan, 2. genişletmede yazılan `rapor/` paketidir (bölüm 3.9): birden çok
+soyut adım, kanca (hook) adımlar ve alt sınıflarda yeniden yazılmayan bir şablon metot.
 
 ## 3. Kalıplar
 
@@ -407,6 +413,178 @@ alınır), böylece o satışa bağlı sonraki komutlar (ör. iptali) de yinelen
 zorundadır (koltuğun eski durumu gibi bilgileri saklamalıdır). Menü dışından (doğrudan
 `BiletGisesi` üzerinden) yapılan işlemler geçmişe girmez; geçmiş tek kullanıcılı gişe içindir.
 
+### 3.8 Iterator: salon koltuklarını farklı sıralarla gezmek
+
+**Problem.** Koltuklar salon → blok → sıra → koltuk ağacında (Composite) durur. Satış
+görevlisi koltukları farklı sıralarla görmek ister: blok blok, sahneye en yakın sıralardan
+başlayarak ya da yalnızca boş olanlar. "3 kişilik aile için yan yana boş koltuk" araması da
+koltukları belirli bir sırayla gezmeyi gerektirir. Kalıpsız çözümde her özellik ağacı kendi
+içinde özyinelemeli olarak dolaşır (`for blok in salon.cocuklar(): for sira in ...`), ağacın
+yapısı bütün bu kodlara dağılır ve her yeni gezme sırası yeni bir dolaşma fonksiyonu demektir.
+
+**Çözüm.** Gezme işi iterator nesnelerine verilir. `KoltukIteratoru` (Iterator) koltukları
+tek tek veren arayüzdür; Python'un `__iter__`/`__next__` protokolünü uygular, böylece `for`
+döngüsüyle kullanılır, `basa_don()` ile yeniden sarılır. Somut iteratörler:
+
+| Iterator | Gezme sırası | Nasıl |
+| --- | --- | --- |
+| `SiraSiraIteratoru` | Ağaçtaki ekleniş sırası (A-1-1, A-1-2, …, A-2-1, …, B-1-1) | Ağacı derinlik öncelikli, **adım adım** gezer: nerede kaldığını bir yığında tutar, koltukları önceden listeye toplamaz |
+| `SahneyeYakinIteratoru` | Önce bütün blokların 1. sıraları, sonra 2. sıraları… | Koltukları `sira_no`'ya göre kararlı sıralar (aynı sırada blok ve koltuk sırası korunur) |
+| `BosKoltukIteratoru` | Sardığı iterator'ın sırası, yalnızca satışa açık koltuklar | Başka bir `KoltukIteratoru`'nu sarar ve dolu/tutulan koltukları atlar |
+
+`KoltukKoleksiyonu` (Aggregate) kendi iterator'ını üreten arayüzdür; `KoltukGrubu`
+(ConcreteAggregate) `olustur_iterator(sira)` ile `"sira"`, `"sahne"`, `"bos"`, `"bos_sahne"`
+anahtarlarına karşılık gelen iterator'ı kurar. `for koltuk in salon` varsayılan (sıra sıra)
+iterator'ı kullanır. İteratörleri kullanan özellikler:
+
+- `KoltukGrubu.koltuk_bul`: iterator ile arar, aranan koltuk bulununca durur.
+- `BiletGisesi.yan_yana_bos_bul(etkinlik_kodu, adet)`: `"bos_sahne"` iterator'ıyla gezer;
+  aynı sırada numarası ardışık koltukları bir grup sayar, grup `adet`'e ulaşınca döner.
+  Gişe salonun iç yapısını hiç görmez. Menü 11 bulunan koltukları onaylanırsa
+  `KoltukTutKomutu` ile tutar (Command ile birlikte çalışır).
+
+```mermaid
+classDiagram
+    class KoltukIteratoru {
+        <<abstract>>
+        +__iter__() KoltukIteratoru
+        +__next__()* Koltuk
+        +basa_don()*
+    }
+    class SiraSiraIteratoru {
+        -_kok: SalonBileseni
+        -_yigin: List
+    }
+    class SahneyeYakinIteratoru {
+        -_liste: List~Koltuk~
+        -_konum: int
+    }
+    class BosKoltukIteratoru {
+        -_kaynak: KoltukIteratoru
+    }
+    class KoltukKoleksiyonu {
+        <<abstract>>
+        +olustur_iterator(sira)* KoltukIteratoru
+        +__iter__() KoltukIteratoru
+    }
+    class KoltukGrubu {
+        +olustur_iterator(sira) KoltukIteratoru
+        +koltuk_bul(kod)
+    }
+    class BiletGisesi {
+        +yan_yana_bos_bul(etkinlik_kodu, adet) List~Koltuk~
+    }
+    KoltukIteratoru <|-- SiraSiraIteratoru
+    KoltukIteratoru <|-- SahneyeYakinIteratoru
+    KoltukIteratoru <|-- BosKoltukIteratoru
+    BosKoltukIteratoru o-- KoltukIteratoru : sarar
+    KoltukKoleksiyonu <|-- KoltukGrubu
+    SalonBileseni <|-- KoltukGrubu
+    KoltukGrubu ..> KoltukIteratoru : oluşturur
+    SiraSiraIteratoru --> SalonBileseni : gezer
+    BiletGisesi ..> KoltukIteratoru : kullanır
+```
+
+**Composite ile ilişkisi.** Composite ağacı **kurar** ve her seviyeye aynı soruyu (kapasite,
+boş koltuk) sordurur; Iterator bu ağacın **elemanlarını sırayla verir**. İkisi GoF'ta da
+birlikte anlatılır. `KoltukGrubu` iki kalıpta birden rol alır: Composite ve ConcreteAggregate.
+
+**Alternatif.** `koltuklar()` listesini alıp her yerde `sorted()`/`filter` ile sıralamak; ya
+da Python üreteç fonksiyonları (`yield`). Üreteçler aynı işi kısa yapar, fakat kalıbın
+rollerini (Iterator arayüzü, ConcreteIterator, Aggregate) görünür kılmaz ve `basa_don` gibi
+bir arayüz sözleşmesi sunmaz; ders kuralı gereği rol sınıfları elle yazıldı.
+**Bedel.** Üç iterator sınıfı ve bir Aggregate arayüzü eklendi. `SahneyeYakinIteratoru`
+sıralama yapabilmek için koltukları başta bir kez listeler (tembel değildir). Gezinme
+sırasında ağaca blok eklemek, o anda gezilen grubun çocuk listesi kopya olduğundan yeni bloğu
+göstermez; yeni bir iterator alınmalıdır.
+
+### 3.9 Template Method: satış raporunu farklı biçimlerde dışa aktarmak
+
+**Problem.** Satış raporu ekranda okunmalı, Excel'de açılmalı ve paylaşılabilmeli: düz metin,
+CSV ve Markdown. Üç biçimde de adımlar aynıdır: başlık, her satış için bir satır, (isteğe
+bağlı) etkinlik özeti, toplam; toplam her biçimde aynı kurala göre (yalnızca geçerli satışlar)
+hesaplanmalıdır. Kalıpsız çözümde her biçim için ayrı bir fonksiyon yazılır, adım sırası ve
+toplam hesabı üç yerde tekrarlanır; bir kural değişince (ör. iptaller toplamdan çıkarılsın)
+üç fonksiyon birden değişir.
+
+**Çözüm.** `SatisRaporu` (AbstractClass) adımların sırasını **bir kez**, şablon metot
+`olustur(gise)` içinde yazar. Bu metot alt sınıflarda yeniden yazılmaz (`@final` ile
+işaretli; testle de denetlenir). Adımlar üç türdür:
+
+| Adım | Tür | Varsayılan | Kim değiştirir |
+| --- | --- | --- | --- |
+| `baslik()`, `satis_satiri(satis)`, `toplam_satirlari(adet, ciro)`, `uzanti` | Soyut (zorunlu) | yok | Her biçim |
+| `satis_dahil_mi(satis)` | Kanca (hook) | `True` (iptaller dahil) | `MarkdownRaporu`: iptalleri gizler |
+| `ozet_satirlari(gise)` | Kanca | boş | `MetinRaporu`: etkinlik bazında özet |
+| `bos_rapor_satiri()` | Kanca | `None` | `MetinRaporu`: `Henüz satış yok.` |
+| `dosya_kodlamasi()` | Kanca | `utf-8` | `CsvRaporu`: `utf-8-sig` (Excel Türkçe karakterleri doğru göstersin) |
+
+Toplam ciro şablon metotta hesaplanır; biçimler yalnızca nasıl yazılacağını belirler.
+`dosyaya_yaz(gise, yol)` da şablonun parçasıdır (`olustur` + kodlama kancası). Menü 7'deki
+ekran raporu ve menü 12'deki dosyaya aktarma aynı `MetinRaporu` şablonundan çıkar.
+
+```mermaid
+classDiagram
+    class SatisRaporu {
+        <<abstract>>
+        +uzanti* str
+        +olustur(gise) str
+        +dosyaya_yaz(gise, yol) Path
+        +baslik()* List~str~
+        +satis_satiri(satis)* str
+        +toplam_satirlari(adet, ciro)* List~str~
+        +satis_dahil_mi(satis) bool
+        +ozet_satirlari(gise) List~str~
+        +bos_rapor_satiri() str
+        +dosya_kodlamasi() str
+    }
+    class MetinRaporu {
+        +ozet_satirlari(gise)
+        +bos_rapor_satiri()
+    }
+    class CsvRaporu {
+        +dosya_kodlamasi()
+    }
+    class MarkdownRaporu {
+        +satis_dahil_mi(satis)
+    }
+    SatisRaporu <|-- MetinRaporu
+    SatisRaporu <|-- CsvRaporu
+    SatisRaporu <|-- MarkdownRaporu
+    SatisRaporu ..> BiletGisesi : satislar(), etkinlik_ozeti()
+    KomutSatiriArayuzu ..> SatisRaporu : menü 7 ve 12
+```
+
+Diyagramda `olustur` ve `dosyaya_yaz` şablon metotlardır (alt sınıflar yeniden yazmaz);
+`satis_dahil_mi`, `ozet_satirlari`, `bos_rapor_satiri`, `dosya_kodlamasi` kancalardır.
+
+```mermaid
+sequenceDiagram
+    participant A as KomutSatiriArayuzu
+    participant R as CsvRaporu (ConcreteClass)
+    participant S as SatisRaporu.olustur (şablon metot)
+    A->>R: dosyaya_yaz(gise, "satis_raporu.csv")
+    R->>S: olustur(gise)
+    S->>R: baslik()
+    loop her satış
+        S->>R: satis_dahil_mi(s) → True
+        S->>R: satis_satiri(s)
+    end
+    S->>R: ozet_satirlari(gise) → [] (kanca, varsayılan)
+    S->>S: ciro = geçerli satışların toplamı
+    S->>R: toplam_satirlari(adet, ciro)
+    R->>R: dosya_kodlamasi() → "utf-8-sig"
+```
+
+**Alternatif.** Biçimi Strategy olarak vermek: bir `RaporBicimi` nesnesi rapor sınıfına
+verilir, rapor da adımları ona sorar. Strategy bütün algoritmayı değiştirilebilir kılar ve
+çalışma anında takas sağlar; burada değişen algoritma değil, sabit bir iskeletin adımlarıdır.
+Kalıtım + şablon metot, adım sırasının ve toplam hesabının tek yerde kalmasını garanti eder.
+**Bedel.** Biçimler kalıtımla bağlıdır: yeni bir adım eklemek (ör. alt bilgi) temel sınıfı
+değiştirir. Python'da `@final` yalnızca tip denetleyicisine bilgi verir; şablonun alt sınıfta
+ezilmemesi kural ve testle korunur. Ekran raporu ile metin dosyası birebir aynı olduğu için
+ekran için ayrı bir düzen istenirse yeni bir ConcreteClass yazılmalıdır.
+
 ## 4. Kalıpların birlikte çalışması: bilet satın alma
 
 ```mermaid
@@ -533,6 +711,29 @@ classDiagram
     IslemYoneticisi o-- Komut
     SatinAlKomutu --> BiletGisesi
     BiletGisesi --> OdemeYontemi
+    class KoltukIteratoru {
+        <<abstract>>
+        +__next__()
+        +basa_don()
+    }
+    KoltukIteratoru <|-- SiraSiraIteratoru
+    KoltukIteratoru <|-- SahneyeYakinIteratoru
+    KoltukIteratoru <|-- BosKoltukIteratoru
+    class KoltukKoleksiyonu {
+        <<abstract>>
+        +olustur_iterator()
+    }
+    KoltukKoleksiyonu <|-- KoltukGrubu
+    KoltukGrubu ..> KoltukIteratoru
+    BiletGisesi ..> KoltukIteratoru : yan_yana_bos_bul
+    class SatisRaporu {
+        <<abstract>>
+        +olustur()
+    }
+    SatisRaporu <|-- MetinRaporu
+    SatisRaporu <|-- CsvRaporu
+    SatisRaporu <|-- MarkdownRaporu
+    SatisRaporu ..> BiletGisesi
 ```
 
 ## 6. Değişikliğe uyum
@@ -547,6 +748,8 @@ classDiagram
 | Ayakta alan (numarasız kapasite) | Composite | yeni bir Leaf sınıfı (`AyaktaAlan`) | `arayuz/gorunum.py` (harita çizimi) |
 | Yeni ödeme sağlayıcısı (ör. havale servisi) | Adapter | sağlayıcının adaptörü (ör. `HavaleAdaptoru`) | örnek veride ödeme yöntemleri sözlüğüne bir satır |
 | Yeni geri alınabilir işlem (ör. tarife değiştirme) | Command | yeni komut sınıfı | menüde komutu oluşturan satır |
+| Yeni gezme sırası (ör. yalnızca VIP koltuklar, koridor kenarından) | Iterator | yeni iterator sınıfı (ör. `KategoriIteratoru`) | `KoltukGrubu.olustur_iterator`'a bir anahtar, `GEZINME_SIRALARI`'na bir satır |
+| Yeni rapor biçimi (ör. JSON, HTML) | Template Method | yeni ConcreteClass (ör. `HtmlRaporu`) | `RAPOR_BICIMLERI`'ne bir satır |
 
 ## 7. Kapsam değişiklikleri kaydı
 
@@ -557,7 +760,10 @@ değişiklik karşılanır, Git'te etiketlenir ve buraya işlenir.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 14.12.2026, eğitmen notu | Projeyi Singleton, Factory, Command, Adapter listesinden iki kalıpla genişletmek. Seçilen: **Adapter** (ödeme entegrasyonu) ve **Command** (geri al, yinele, işlem geçmişi). | `genisletme-1` | `odeme/` paketi: `OdemeYontemi`, `OdemeKaydi`, `NakitOdeme`, `KartPosAdaptoru`, `DijitalCuzdanAdaptoru`, `KartPosClient`, `DijitalCuzdanApi`, `CuzdanHatasi`; `komut/` paketi: `Komut`, dört komut sınıfı, `IslemYoneticisi`; `OdemeReddedildiHatasi`; `tests/test_odeme.py`, `tests/test_komut.py` | `BiletGisesi` (ödeme yöntemleri, ödeme/iade adımı, `satis_geri_yukle`), `Satis` (`odeme`, `odeme_kodu`), `ornek_gise`, `KomutSatiriArayuzu` (ödeme seçimi, 8-10 menü seçenekleri, işlemleri komutla yürütme), demolar | Mevcut beş kalıbın sınıflarına (State, Composite, Factory Method, Strategy, Decorator) **dokunulmadı**. Satın alma `BiletGisesi.satin_al` arkasında toplandığı için ödeme ve komut katmanı tek noktaya eklendi; State'in hazır geçişleri (`tut`/`birak`/`iptal_et`/`sat`) komutların ters işlemleri olarak doğrudan kullanıldı. |
 
-Ayrıntılı gerekçe ve karıştırılabilecek kalıplardan ayrım: [GENISLETME.md](GENISLETME.md).
+| 2 | 20.12.2026, eğitmen notu | Projeyi Facade, Template, Iterator, Composite listesinden iki kalıpla genişletmek. Seçilen: **Iterator** (salonu farklı sıralarla gezme, yan yana boş koltuk arama) ve **Template Method** (satış raporunu metin, CSV, Markdown olarak dışa aktarma). Composite projede zaten vardı; Facade, `BiletGisesi` zaten bu görevi gördüğü için seçilmedi. | `genisletme-2` | `salon/gezinti.py`: `KoltukIteratoru`, `SiraSiraIteratoru`, `SahneyeYakinIteratoru`, `BosKoltukIteratoru`, `KoltukKoleksiyonu`, `GEZINME_SIRALARI`; `rapor/` paketi: `SatisRaporu`, `MetinRaporu`, `CsvRaporu`, `MarkdownRaporu`, `RAPOR_BICIMLERI`; `tests/test_gezinti.py`, `tests/test_rapor.py` | `KoltukGrubu` (ConcreteAggregate: `olustur_iterator`, `koltuk_bul` iterator ile), `BiletGisesi` (`yan_yana_bos_bul`), `KomutSatiriArayuzu` (menü 11-12, ekran raporu şablondan, `rapor_klasoru`), demolar | Composite ağacı hazır olduğu için iteratörler yalnızca gezme işini üstlendi; ağaç sınıflarına yalnızca `olustur_iterator` eklendi. Raporun verisi zaten `BiletGisesi.satislar()` ve `etkinlik_ozeti()` ile tek yerden alınabildiği için şablon metot uygulamaya dokunmadan yazıldı. Bulunan koltuklar mevcut `KoltukTutKomutu` ile tutulur (Command ile birlikte). |
+
+Ayrıntılı gerekçe ve karıştırılabilecek kalıplardan ayrım: [GENISLETME.md](GENISLETME.md) (1),
+[GENISLETME-2.md](GENISLETME-2.md) (2).
 
 Değerlendirme sonrası yapılan iyileştirmeler (değişiklik kaydı değildir): satış tutarının
 satış anında sabitlenmesi, Decorator'da iç fiyatın bir kez hesaplanması, `satilabilir_mi`
@@ -574,7 +780,8 @@ kaldırılması; küçük dosyaların birleştirilmesi (State arayüzü `durum/d
 | `para.py` → `yuvarla` | Decimal tutarı iki basamağa yuvarlar. |
 | `uygulama/` → `Etkinlik`, `Satis`, `ornek_gise` | Kalıpları bir araya getiren veri sınıfları ve örnek veri. `BiletGisesi` aynı zamanda Adapter Client'ı ve Command Receiver'ıdır. |
 | `odeme/yontemler.py` → `OdemeKaydi`, `NakitOdeme` | Ödeme kaydı veri sınıfı; nakit ödeme (hedef arayüzü doğrudan uygular, adaptör değildir). |
-| `arayuz/` → `koltuk_haritasi`, demolar | Görünüm yardımcıları ve demolar. `KomutSatiriArayuzu` Command Client'ıdır. |
+| `arayuz/` → `koltuk_haritasi`, demolar | Görünüm yardımcıları ve demolar. `KomutSatiriArayuzu` Command Client'ıdır ve Template Method raporlarını kullanır. |
+| `salon/gezinti.py` → `GEZINME_SIRALARI`; `rapor/raporlar.py` → `RAPOR_BICIMLERI` | Menüde gösterilen seçenek sözlükleri (anahtar → açıklama / sınıf). |
 
 ## 9. API özeti
 
@@ -593,7 +800,10 @@ Modül yolları `bilet_sistemi/` altındadır; her alt paket `__init__.py` için
 | `durum.durumlar` | `BosDurum`, `TutulduDurum`, `SatildiDurum` | `KoltukDurumu`'nu uygular; `ad`: `"Boş"`, `"Tutuldu"`, `"Satıldı"` |
 | `salon.koltuk` | `SalonBileseni(ABC)` | `ad: str` (özellik), `kapasite() -> int`, `bos_koltuk_sayisi() -> int`, `koltuklar() -> List[Koltuk]` |
 | `salon.koltuk` | `Koltuk(SalonBileseni)` | `Koltuk(kod: str, sira_no: int, kategori: str = "standart")`; alanlar `kod`, `sira_no`, `kategori`; `ad` = `kod`; `durum_adi: str` (özellik); `musait_mi()`, `satilabilir_mi()`, `tut()`, `sat()`, `birak()`, `iptal_et()`, `durumu_degistir(yeni_durum)` |
-| `salon.koltuk_grubu` | `KoltukGrubu(SalonBileseni)` | `KoltukGrubu(ad: str, tur: str)`; `ekle(bilesen)`, `cikar(bilesen)`, `cocuklar() -> List[SalonBileseni]` (kopya), `koltuk_bul(kod) -> Optional[Koltuk]` |
+| `salon.koltuk_grubu` | `KoltukGrubu(SalonBileseni, KoltukKoleksiyonu)` | `KoltukGrubu(ad: str, tur: str)`; `ekle(bilesen)`, `cikar(bilesen)`, `cocuklar() -> List[SalonBileseni]` (kopya), `koltuk_bul(kod) -> Optional[Koltuk]` (iterator ile), `olustur_iterator(sira: str = "sira") -> KoltukIteratoru` (bilinmeyen anahtar: `GecersizIslemHatasi("'{sira}' diye bir gezinme sırası yok.")`); `for k in grup` sıra sıra gezer |
+| `salon.gezinti` | `KoltukIteratoru(ABC)` | `__iter__() -> self`, soyut `__next__() -> Koltuk` (bitince `StopIteration`), soyut `basa_don()` |
+| `salon.gezinti` | `SiraSiraIteratoru`, `SahneyeYakinIteratoru`, `BosKoltukIteratoru` | `SiraSiraIteratoru(kok: SalonBileseni)`; `SahneyeYakinIteratoru(kok: SalonBileseni)`; `BosKoltukIteratoru(kaynak: KoltukIteratoru)` (yalnızca `musait_mi()` koltuklar) |
+| `salon.gezinti` | `KoltukKoleksiyonu(ABC)`, `GEZINME_SIRALARI` | soyut `olustur_iterator(sira="sira")`, `__iter__()` = `olustur_iterator()`; `GEZINME_SIRALARI: Dict[str, str]` anahtarlar `sira`, `sahne`, `bos`, `bos_sahne` |
 | `salon.koltuk_grubu` | `salon_olustur` | `salon_olustur(ad: str, bloklar: Dict[str, Tuple[int, int]], vip_bloklar: Iterable[str] = ()) -> KoltukGrubu` |
 | `etkinlik.bilet` | `Bilet(ABC)` | `aciklama() -> str`, `fiyat() -> Decimal` |
 | `etkinlik.bilet` | `EtkinlikBileti(Bilet, ABC)` | `EtkinlikBileti(etkinlik_adi: str, koltuk: Koltuk, taban_fiyat: Decimal, fiyat_stratejisi: Optional[FiyatStratejisi] = None)`; alanlar `etkinlik_adi`, `koltuk`, `taban_fiyat`, `fiyat_stratejisi` (yazılabilir; `None` → `StandartFiyat()`); soyut `tur_fiyati() -> Decimal`; `fiyat() = yuvarla(fiyat_stratejisi.uygula(tur_fiyati()))` |
@@ -616,9 +826,11 @@ Modül yolları `bilet_sistemi/` altındadır; her alt paket `__init__.py` için
 | `uygulama.satis` | `Satis` (dataclass) | `Satis(no: int, etkinlik, koltuk, bilet: Bilet, tutar: Decimal, tarife: str, ekstralar: List[str] = [], iptal_edildi: bool = False, odeme: Optional[OdemeKaydi] = None, odeme_kodu: str = "nakit")` |
 | `uygulama.gise` | `TARIFELER` | `OrderedDict[kod, (menü_adı, Callable[[Etkinlik, date], FiyatStratejisi])]`, K4 sırasıyla |
 | `uygulama.gise` | `EKSTRALAR` | `OrderedDict[kod, (menü_adı, Type[EkstraHizmet])]`, K5 sırasıyla |
-| `uygulama.gise` | `BiletGisesi` | `BiletGisesi(etkinlikler: Sequence[Etkinlik], bugun: Optional[date] = None, odeme_yontemleri: Optional[Dict[str, OdemeYontemi]] = None)` (verilmezse yalnızca `{"nakit": NakitOdeme()}`); `bugun` (özellik: verilen tarih, verilmediyse `date.today()`); `etkinlikler()`, `etkinlik_bul(kod)`, `koltuk_bul(etkinlik_kodu, koltuk_kodu)`, `odeme_yontemleri() -> List[Tuple[str, OdemeYontemi]]`, `odeme_yontemi_bul(kod) -> OdemeYontemi`, `satislar(iptaller_dahil=False)`, `satis_bul(no)`, `strateji_olustur(etkinlik, tarife)`, `ekstralari_dogrula(ekstralar)`, `ekstralari_ekle(bilet, ekstralar) -> Bilet`, `fiyat_teklifi(etkinlik_kodu, koltuk_kodu, tarife="standart", ekstralar=()) -> Bilet`, `satin_al(etkinlik_kodu, koltuk_kodu, tarife="standart", ekstralar=(), odeme="nakit") -> Satis`, `koltuk_tut(...) -> Koltuk`, `koltuk_birak(...) -> Koltuk`, `satis_iptal(no) -> Satis`, `satis_geri_yukle(no) -> Satis`, `toplam_ciro() -> Decimal`, `etkinlik_ozeti() -> List[Tuple[Etkinlik, int, Decimal]]` |
+| `uygulama.gise` | `BiletGisesi` | `BiletGisesi(etkinlikler: Sequence[Etkinlik], bugun: Optional[date] = None, odeme_yontemleri: Optional[Dict[str, OdemeYontemi]] = None)` (verilmezse yalnızca `{"nakit": NakitOdeme()}`); `bugun` (özellik: verilen tarih, verilmediyse `date.today()`); `etkinlikler()`, `etkinlik_bul(kod)`, `koltuk_bul(etkinlik_kodu, koltuk_kodu)`, `odeme_yontemleri() -> List[Tuple[str, OdemeYontemi]]`, `odeme_yontemi_bul(kod) -> OdemeYontemi`, `satislar(iptaller_dahil=False)`, `satis_bul(no)`, `strateji_olustur(etkinlik, tarife)`, `ekstralari_dogrula(ekstralar)`, `ekstralari_ekle(bilet, ekstralar) -> Bilet`, `fiyat_teklifi(etkinlik_kodu, koltuk_kodu, tarife="standart", ekstralar=()) -> Bilet`, `satin_al(etkinlik_kodu, koltuk_kodu, tarife="standart", ekstralar=(), odeme="nakit") -> Satis`, `koltuk_tut(...) -> Koltuk`, `koltuk_birak(...) -> Koltuk`, `satis_iptal(no) -> Satis`, `satis_geri_yukle(no) -> Satis`, `yan_yana_bos_bul(etkinlik_kodu, adet: int) -> List[Koltuk]`, `toplam_ciro() -> Decimal`, `etkinlik_ozeti() -> List[Tuple[Etkinlik, int, Decimal]]` |
 | `uygulama.ornek_veri` | `ornek_gise` | `ornek_gise(bugun: Optional[date] = None) -> BiletGisesi` |
-| `arayuz.cli` | `KomutSatiriArayuzu` | `KomutSatiriArayuzu(gise, girdi: Callable[[str], str] = input, cikti: Callable[[str], None] = print)`; `islemler: IslemYoneticisi`; `calistir()` |
+| `rapor.raporlar` | `SatisRaporu(ABC)` | soyut `uzanti: str` (özellik); `olustur(gise) -> str` (şablon metot, `@final`); `dosyaya_yaz(gise, yol: Path) -> Path` (`@final`); soyut `baslik() -> List[str]`, `satis_satiri(satis) -> str`, `toplam_satirlari(bilet_sayisi: int, ciro: Decimal) -> List[str]`; kancalar `satis_dahil_mi(satis) -> bool` (True), `ozet_satirlari(gise) -> List[str]` ([]), `bos_rapor_satiri() -> Optional[str]` (None), `dosya_kodlamasi() -> str` ("utf-8") |
+| `rapor.raporlar` | `MetinRaporu`, `CsvRaporu`, `MarkdownRaporu`, `RAPOR_BICIMLERI` | uzantılar `txt`, `csv`, `md`; `RAPOR_BICIMLERI: Dict[str, Tuple[str, Type[SatisRaporu]]]` anahtarlar `metin`, `csv`, `markdown` |
+| `arayuz.cli` | `KomutSatiriArayuzu` | `KomutSatiriArayuzu(gise, girdi: Callable[[str], str] = input, cikti: Callable[[str], None] = print, rapor_klasoru: Optional[Path] = None)` (verilmezse çalışma klasörü); `islemler: IslemYoneticisi`; `calistir()` |
 | `arayuz.cli` | `senaryo_girdisi` | `senaryo_girdisi(adimlar: Iterable[str], cikti=print) -> girdi`: dönen `girdi(soru)` cevapları sırayla verir, her seferinde `cikti(soru + cevap)` çağırır, cevaplar bitince `EOFError` fırlatır |
 | `arayuz.gorunum` | `koltuk_haritasi` | `koltuk_haritasi(salon: KoltukGrubu) -> str` |
 | `arayuz.demo` | `KULLANICI_SENARYOSU`, `kullanici_demosu`, `kalip_turu` | `kullanici_demosu(cikti=print, bugun: Optional[date] = None)`, `kalip_turu(cikti=print)` |
